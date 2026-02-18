@@ -1,15 +1,15 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
 }
 
 android {
+    namespace 'me.cmpe484.mobileappproject'
     compileSdk 32
 
     defaultConfig {
         applicationId "me.cmpe484.mobileappproject"
         minSdk 30
-        targetSdk 32
+        targetSdk 36
         versionCode 1
         versionName "1.0"
 
@@ -26,8 +26,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    kotlinOptions {
-        jvmTarget = '1.8'
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+        }
     }
     buildFeatures {
         viewBinding true
