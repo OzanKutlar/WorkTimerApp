@@ -17,6 +17,9 @@ class TermuxReceiver : BroadcastReceiver() {
             val packageName = argument.substringAfter("kill ").trim()
             try {
                 if (KillAccessibilityService.isRunning) {
+                    // Arm the accessibility service specifically for this package
+                    KillAccessibilityService.arm(packageName)
+
                     // 1. Open App Settings for the package
                     val appSettingsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                         data = Uri.parse("package:$packageName")
