@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'me.cmpe484.mobileappproject'
-    compileSdk 32
+    namespace 'me.Integer.TermuxAdditionApp'
+    compileSdk 34
 
     defaultConfig {
-        applicationId "me.cmpe484.mobileappproject"
+        applicationId "me.Integer.TermuxAdditionApp"
         minSdk 30
         targetSdk 36
         versionCode 1

@@ -1,4 +1,4 @@
-package me.cmpe484.mobileappproject
+package me.Integer.TermuxAdditionApp
 
 import org.junit.Test
 
