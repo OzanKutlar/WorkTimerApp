@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">MobileAppProject</string>
+    <string name="app_name">Template</string>
+    <string name="hello_template">Hello Template!</string>
 </resources>
