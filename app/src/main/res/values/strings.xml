@@ -18,6 +18,8 @@
     <!-- Status labels, shared with the widget -->
     <string name="widget_at_work">At work</string>
     <string name="widget_out_of_work">Out of work</string>
+    <string name="widget_at_work_short">In</string>
+    <string name="widget_out_of_work_short">Out</string>
     <string name="widget_tap_to_arrive">Tap to arrive</string>
     <string name="widget_tap_to_leave">Tap to leave</string>
 

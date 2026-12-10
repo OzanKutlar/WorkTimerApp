@@ -6,18 +6,22 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.LayoutRes
 import me.Integer.WorkTimer.R
 import me.Integer.WorkTimer.data.PunchResult
 import me.Integer.WorkTimer.data.PunchState
 import me.Integer.WorkTimer.data.WorkPunchRepository
 
 /**
- * One-tap home screen widget styled as a LocalWhisper-style floating card.
+ * One-tap resizeable home screen widget styled as a LocalWhisper-style floating card.
  *
- * Shows the current work state and toggles it when tapped. Every placed instance is kept in sync
- * both on widget taps and on in-app punch, undo, or clear actions via [refreshAll].
+ * Shows the current work state and toggles it when tapped. Adapts across compact (1x1), standard
+ * (2x1-4x1), and expanded (2x2+) layouts, and stays in sync with in-app updates via [refreshAll].
  */
 class WorkToggleWidget : AppWidgetProvider() {
 
@@ -29,6 +33,15 @@ class WorkToggleWidget : AppWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             updateWidget(context, appWidgetManager, appWidgetId)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        updateWidget(context, appWidgetManager, appWidgetId)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -61,6 +74,13 @@ class WorkToggleWidget : AppWidgetProvider() {
         const val ACTION_TOGGLE = "me.Integer.WorkTimer.action.TOGGLE"
         private const val EXTRA_WIDGET_ID = "appWidgetId"
 
+        private const val COMPACT_WIDTH_DP = 40f
+        private const val COMPACT_HEIGHT_DP = 40f
+        private const val STANDARD_WIDTH_DP = 110f
+        private const val STANDARD_HEIGHT_DP = 40f
+        private const val LARGE_WIDTH_DP = 130f
+        private const val LARGE_HEIGHT_DP = 96f
+
         /**
          * Repaints every placed instance of [WorkToggleWidget].
          */
@@ -84,14 +104,58 @@ class WorkToggleWidget : AppWidgetProvider() {
         ) {
             val isIn = runCatching { WorkPunchRepository(context).state() == PunchState.IN }
                 .getOrDefault(false)
-
-            val views = RemoteViews(context.packageName, R.layout.widget_work_toggle)
-            views.setViewVisibility(R.id.pillIn, if (isIn) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.pillOut, if (isIn) View.GONE else View.VISIBLE)
-            views.setOnClickPendingIntent(R.id.widgetRoot, togglePendingIntent(context, appWidgetId))
+            val views = buildResponsiveViews(context, appWidgetManager, appWidgetId, isIn)
 
             runCatching {
                 appWidgetManager.updateAppWidget(appWidgetId, views)
+            }
+        }
+
+        private fun buildResponsiveViews(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+            isIn: Boolean
+        ): RemoteViews {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val viewMapping = mapOf(
+                    SizeF(COMPACT_WIDTH_DP, COMPACT_HEIGHT_DP) to
+                        buildLayoutViews(context, appWidgetId, isIn, R.layout.widget_work_toggle_compact),
+                    SizeF(STANDARD_WIDTH_DP, STANDARD_HEIGHT_DP) to
+                        buildLayoutViews(context, appWidgetId, isIn, R.layout.widget_work_toggle),
+                    SizeF(LARGE_WIDTH_DP, LARGE_HEIGHT_DP) to
+                        buildLayoutViews(context, appWidgetId, isIn, R.layout.widget_work_toggle_large)
+                )
+                return RemoteViews(viewMapping)
+            }
+
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val layoutRes = selectLayoutForOptions(options)
+            return buildLayoutViews(context, appWidgetId, isIn, layoutRes)
+        }
+
+        @LayoutRes
+        private fun selectLayoutForOptions(options: Bundle?): Int {
+            val minWidth = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+            val minHeight = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+            return when {
+                minWidth in 1 until STANDARD_WIDTH_DP.toInt() -> R.layout.widget_work_toggle_compact
+                minWidth >= LARGE_WIDTH_DP.toInt() && minHeight >= LARGE_HEIGHT_DP.toInt() ->
+                    R.layout.widget_work_toggle_large
+                else -> R.layout.widget_work_toggle
+            }
+        }
+
+        private fun buildLayoutViews(
+            context: Context,
+            appWidgetId: Int,
+            isIn: Boolean,
+            @LayoutRes layoutRes: Int
+        ): RemoteViews {
+            return RemoteViews(context.packageName, layoutRes).apply {
+                setViewVisibility(R.id.pillIn, if (isIn) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.pillOut, if (isIn) View.GONE else View.VISIBLE)
+                setOnClickPendingIntent(R.id.widgetRoot, togglePendingIntent(context, appWidgetId))
             }
         }
 

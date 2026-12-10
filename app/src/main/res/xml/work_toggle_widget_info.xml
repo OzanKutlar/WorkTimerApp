@@ -3,9 +3,11 @@
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_work_toggle"
     android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="40dp"
     android:minWidth="110dp"
     android:previewLayout="@layout/widget_work_toggle"
-    android:resizeMode="none"
+    android:resizeMode="horizontal|vertical"
     android:targetCellHeight="1"
     android:targetCellWidth="2"
     android:widgetCategory="home_screen" />
