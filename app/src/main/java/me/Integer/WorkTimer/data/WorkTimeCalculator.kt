@@ -37,7 +37,7 @@ object WorkTimeCalculator {
         val segments = ArrayList<WorkSegment>(completePairs + 1)
 
         var index = 0
-        while (index < completePairs) {
+        while (index + 1 < punches.size) {
             val start = punches[index]
             val end = punches[index + 1]
             if (end > start) {
@@ -71,9 +71,9 @@ object WorkTimeCalculator {
         return date.atStartOfDay(zone).toInstant().toEpochMilli()
     }
 
-    /** Epoch millis of the last millisecond of [date], i.e. the next day's start minus one. */
+    /** Exclusive upper bound of [date], i.e. the next day's 00:00 in [zone] for `[00:00, 24:00)` clipping. */
     fun endOfDay(date: LocalDate, zone: ZoneId): Long {
-        return startOfDay(date.plusDays(1), zone) - 1L
+        return startOfDay(date.plusDays(1), zone)
     }
 
     /**

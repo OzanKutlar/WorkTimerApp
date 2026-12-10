@@ -165,7 +165,25 @@ class ExampleUnitTest {
         assertEquals(8L, hours(summary.totalMillis))
         assertEquals(30L, minutes(summary.totalMillis))
         assertEquals(1, summary.sessions.size)
-        assertFalse(summary.isComplete)
+        assertTrue(summary.isComplete)
+    }
+
+    @Test
+    fun segmentsFromPairsThreeSessionsPlusOpenTail() {
+        val punches = listOf(
+            millisAt(1, 8, 0), millisAt(1, 10, 0),
+            millisAt(1, 11, 0), millisAt(1, 13, 0),
+            millisAt(1, 14, 0), millisAt(1, 16, 0),
+            millisAt(1, 17, 0)
+        )
+        val now = millisAt(1, 18, 0)
+        val segments = WorkTimeCalculator.segmentsFrom(punches, now)
+
+        assertEquals(4, segments.size)
+        assertEquals(millisAt(1, 14, 0), segments[2].start)
+        assertEquals(millisAt(1, 16, 0), segments[2].end)
+        assertEquals(millisAt(1, 17, 0), segments[3].start)
+        assertEquals(now, segments[3].end)
     }
 
     @Test

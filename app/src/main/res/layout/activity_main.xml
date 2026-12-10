@@ -9,72 +9,38 @@
     android:fillViewport="true">
 
     <LinearLayout
+        android:id="@+id/contentContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="@dimen/page_margin_horizontal"
         android:paddingTop="@dimen/page_margin_vertical"
         android:paddingEnd="@dimen/page_margin_horizontal"
-        android:paddingBottom="@dimen/page_content_padding_bottom">
+        android:paddingBottom="@dimen/page_margin_vertical">
 
-        <!-- Title block. The -12dp literal cancels the internal padding so the glyphs sit on the
-             true page edge, matching the assistant sheet's optical alignment. A negative @dimen
-             reference is not resolvable in XML, hence the literal. -->
+        <!-- Title & live status line (matching LocalWhisper) -->
         <TextView
             android:id="@+id/titleText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-12dp"
-            android:paddingStart="@dimen/title_edge_padding"
+            android:layout_marginStart="@dimen/title_margin_horizontal"
+            android:layout_marginTop="@dimen/title_margin_top"
             android:text="@string/app_name"
             android:textColor="@color/wt_text_primary"
             android:textSize="@dimen/title_text_size"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/dateSubtitle"
+            android:id="@+id/statusSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-12dp"
-            android:layout_marginTop="2dp"
-            android:paddingStart="@dimen/title_edge_padding"
+            android:layout_marginStart="@dimen/title_margin_horizontal"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
             android:textColor="@color/wt_text_secondary"
             android:textSize="15sp" />
 
-        <!-- Status pill: state dot + label -->
-        <LinearLayout
-            android:id="@+id/statusPill"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/page_margin_horizontal"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_status_pill"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/status_pill_padding_horizontal"
-            android:paddingTop="@dimen/status_pill_padding_vertical"
-            android:paddingEnd="@dimen/status_pill_padding_vertical"
-            android:paddingBottom="@dimen/status_pill_padding_vertical">
-
-            <View
-                android:id="@+id/statusDot"
-                android:layout_width="@dimen/status_dot_size"
-                android:layout_height="@dimen/status_dot_size"
-                android:background="@drawable/bg_status_dot" />
-
-            <TextView
-                android:id="@+id/statusPillText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:textColor="@color/wt_text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Today -->
+        <!-- Today section -->
         <TextView
             style="@style/Widget.WorkTimer.SectionHeader"
             android:text="@string/section_today" />
@@ -86,101 +52,164 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- Hero total -->
-                <TextView
-                    android:id="@+id/heroLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/row_padding_horizontal"
-                    android:paddingTop="18dp"
-                    android:paddingEnd="@dimen/row_padding_horizontal"
-                    android:text="@string/hero_label"
-                    android:textColor="@color/wt_text_secondary"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/heroTotalText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/row_padding_horizontal"
-                    android:paddingEnd="@dimen/row_padding_horizontal"
-                    android:textColor="@color/wt_text_primary"
-                    android:textSize="@dimen/hero_total_text_size"
-                    android:textStyle="bold" />
-
-                <!-- Max is 1000 to match PROGRESS_STEPS in MainActivity: a 48sp ticking total with a
-                     100-step bar visibly stutters. -->
-                <ProgressBar
-                    android:id="@+id/progressTrack"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/progress_track_height"
-                    android:layout_marginStart="@dimen/row_padding_horizontal"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginEnd="@dimen/row_padding_horizontal"
-                    android:contentDescription="@string/progress_description"
-                    android:max="1000"
-                    android:progress="0"
-                    android:progressDrawable="@drawable/bg_progress_track" />
-
-                <!-- Running total vs goal, mirroring the assistant sheet's timer pair -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
+                    android:orientation="vertical"
                     android:paddingStart="@dimen/row_padding_horizontal"
-                    android:paddingEnd="@dimen/row_padding_horizontal">
+                    android:paddingTop="20dp"
+                    android:paddingEnd="@dimen/row_padding_horizontal"
+                    android:paddingBottom="20dp">
 
-                    <TextView
-                        android:id="@+id/goalText"
-                        android:layout_width="0dp"
+                    <!-- Label + status pill -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/heroLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/hero_label"
+                            android:textColor="@color/wt_text_secondary"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:id="@+id/statusPill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_status_pill"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/status_pill_padding_horizontal"
+                            android:paddingTop="@dimen/status_pill_padding_vertical"
+                            android:paddingEnd="@dimen/status_pill_padding_horizontal"
+                            android:paddingBottom="@dimen/status_pill_padding_vertical">
+
+                            <View
+                                android:id="@+id/statusDot"
+                                android:layout_width="@dimen/status_dot_size"
+                                android:layout_height="@dimen/status_dot_size"
+                                android:background="@drawable/bg_status_dot" />
+
+                            <TextView
+                                android:id="@+id/statusPillText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:textColor="@color/wt_text_secondary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Hero duration -->
+                    <TextView
+                        android:id="@+id/heroTotalText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFeatureSettings="tnum"
                         android:textColor="@color/wt_text_primary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/goalRemainingText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/wt_text_secondary"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <!-- Goal reached -->
-                <LinearLayout
-                    android:id="@+id/goalMetRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/row_padding_horizontal"
-                    android:paddingEnd="@dimen/row_padding_horizontal"
-                    android:visibility="gone">
-
-                    <ImageView
-                        android:id="@+id/goalMetIcon"
-                        android:layout_width="@dimen/goal_icon_size"
-                        android:layout_height="@dimen/goal_icon_size"
-                        android:contentDescription="@string/goal_reached"
-                        android:src="@drawable/ic_check_circle"
-                        app:tint="@color/wt_success" />
-
-                    <TextView
-                        android:id="@+id/goalMetText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/goal_reached"
-                        android:textColor="@color/wt_success"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/hero_total_text_size"
                         android:textStyle="bold" />
+
+                    <!-- Progress toward daily goal -->
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progressTrack"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:contentDescription="@string/progress_description"
+                        android:max="1000"
+                        android:progress="0"
+                        app:indicatorColor="@color/wt_accent"
+                        app:trackColor="@color/wt_pill_bg"
+                        app:trackCornerRadius="3dp"
+                        app:trackThickness="@dimen/progress_track_height" />
+
+                    <!-- Goal & remaining / completed -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/goalText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textColor="@color/wt_text_secondary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/goalRemainingText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/wt_text_secondary"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:id="@+id/goalMetRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/goalMetIcon"
+                                android:layout_width="@dimen/goal_icon_size"
+                                android:layout_height="@dimen/goal_icon_size"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_check_circle"
+                                app:tint="@color/wt_success" />
+
+                            <TextView
+                                android:id="@+id/goalMetText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="@string/goal_reached"
+                                android:textColor="@color/wt_success"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Primary punch toggle button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/punchButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/punch_button_height"
+                        android:layout_marginTop="20dp"
+                        android:contentDescription="@string/punch_button_desc"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/button_enter"
+                        android:textAllCaps="false"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="@dimen/punch_button_corner_radius"
+                        app:elevation="0dp"
+                        app:icon="@drawable/ic_play"
+                        app:iconGravity="textStart"
+                        app:iconPadding="10dp"
+                        app:iconSize="20dp" />
                 </LinearLayout>
 
-                <View style="@style/Widget.WorkTimer.Divider" />
+                <View
+                    android:id="@+id/sessionsDivider"
+                    style="@style/Widget.WorkTimer.Divider"
+                    android:visibility="gone" />
 
                 <!-- Per-session breakdown, populated in code -->
                 <LinearLayout
@@ -189,16 +218,16 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingStart="@dimen/row_padding_horizontal"
-                    android:paddingTop="@dimen/row_padding_vertical"
+                    android:paddingTop="16dp"
                     android:paddingEnd="@dimen/row_padding_horizontal"
-                    android:paddingBottom="@dimen/row_padding_vertical"
+                    android:paddingBottom="18dp"
                     android:visibility="gone">
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/sessions_header"
-                        android:textColor="@color/wt_text_secondary"
+                        android:textColor="@color/wt_section_header"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -206,86 +235,76 @@
                         android:id="@+id/sessionsContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:orientation="vertical" />
                 </LinearLayout>
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- The single tap target. A plain TextView wearing a drawable pill rather than a
-             MaterialButton, so the visual result does not depend on the pinned Material version. -->
-        <TextView
-            android:id="@+id/punchButton"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/punch_button_height"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_punch_button_enter"
-            android:clickable="true"
-            android:contentDescription="@string/punch_button_desc"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="@string/button_enter"
-            android:textColor="@color/white"
-            android:textSize="@dimen/punch_button_text_size"
-            android:textStyle="bold" />
-
-        <!-- Undo / Clear -->
-        <LinearLayout
-            android:id="@+id/actionsBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_info_panel"
-            android:gravity="center_vertical"
-            android:minHeight="@dimen/info_bar_min_height"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/info_bar_padding"
-            android:paddingEnd="4dp">
-
-            <TextView
-                android:id="@+id/undoButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:padding="@dimen/info_bar_padding"
-                android:text="@string/action_undo"
-                android:textColor="@color/wt_accent"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/clearButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:padding="@dimen/info_bar_padding"
-                android:text="@string/action_clear"
-                android:textColor="@color/wt_error"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Surfaced save failures. A lost punch is real money; a Toast is neither readable nor
-             retryable, so this stays inline until the next successful action. -->
+        <!-- Surfaced save failures stay inline until the next successful action -->
         <TextView
             android:id="@+id/errorBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_error_banner"
-            android:padding="@dimen/info_bar_padding"
+            android:paddingStart="20dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="14dp"
             android:textColor="@color/wt_error"
             android:textSize="14sp"
             android:visibility="gone" />
 
-        <!-- History -->
+        <!-- Actions section -->
+        <TextView
+            style="@style/Widget.WorkTimer.SectionHeader"
+            android:text="@string/section_actions" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.WorkTimer.GroupCard">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/undoRow"
+                    style="@style/Widget.WorkTimer.Row">
+
+                    <TextView
+                        android:id="@+id/undoTitle"
+                        style="@style/Widget.WorkTimer.RowTitle"
+                        android:text="@string/action_undo" />
+
+                    <TextView
+                        android:id="@+id/undoSubtitle"
+                        style="@style/Widget.WorkTimer.RowSummary"
+                        android:text="@string/action_undo_subtitle_empty" />
+                </LinearLayout>
+
+                <View style="@style/Widget.WorkTimer.Divider" />
+
+                <LinearLayout
+                    android:id="@+id/clearRow"
+                    style="@style/Widget.WorkTimer.Row">
+
+                    <TextView
+                        android:id="@+id/clearTitle"
+                        style="@style/Widget.WorkTimer.RowTitle"
+                        android:text="@string/action_clear"
+                        android:textColor="@color/wt_error" />
+
+                    <TextView
+                        android:id="@+id/clearSubtitle"
+                        style="@style/Widget.WorkTimer.RowSummary"
+                        android:text="@string/action_clear_subtitle_empty" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- History section -->
         <TextView
             style="@style/Widget.WorkTimer.SectionHeader"
             android:text="@string/section_history" />
@@ -295,16 +314,17 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingTop="@dimen/row_padding_vertical"
-                android:paddingBottom="@dimen/row_padding_vertical">
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/historyEmptyText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:padding="@dimen/row_padding_vertical"
+                    android:paddingStart="24dp"
+                    android:paddingTop="28dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="28dp"
                     android:text="@string/history_empty"
                     android:textColor="@color/wt_text_secondary"
                     android:textSize="14sp" />
@@ -319,5 +339,4 @@
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
-
 </ScrollView>

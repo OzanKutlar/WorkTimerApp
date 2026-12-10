@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Neutral-consequential action: leaving work. Deliberately not wt_error, which reads as
-     destructive in this palette; undo is available if this was a mis-tap. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/wt_accent" />
-    <corners android:radius="999dp" />
-</shape>

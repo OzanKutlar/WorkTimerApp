@@ -1,20 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Work Timer</string>
 
+    <!-- Main screen: status header -->
+    <string name="status_header_format">%1$s · %2$s</string>
+
     <!-- Section headers -->
     <string name="section_today">Today</string>
+    <string name="section_actions">Actions</string>
     <string name="section_history">History</string>
 
-    <!-- Main screen: the single tap target -->
+    <!-- Main screen: primary punch CTA -->
     <string name="button_enter">I\'ve arrived</string>
     <string name="button_leave">I\'m leaving work</string>
     <string name="punch_button_desc">Tap to record arriving at or leaving work</string>
 
-    <!-- Status pill labels, shared with the widget -->
+    <!-- Status labels, shared with the widget -->
     <string name="widget_at_work">At work</string>
     <string name="widget_out_of_work">Out of work</string>
+    <string name="widget_tap_to_arrive">Tap to arrive</string>
+    <string name="widget_tap_to_leave">Tap to leave</string>
 
-    <!-- Hero card -->
+    <!-- Today hero card -->
     <string name="hero_label">Total in building</string>
     <string name="goal_target">Goal: %1$s</string>
     <string name="goal_remaining">%1$s to go</string>
@@ -23,20 +30,32 @@
 
     <!-- Per-session breakdown -->
     <string name="sessions_header">Sessions</string>
-    <string name="session_line">%1$s \u2013 %2$s \u00b7 %3$s</string>
+    <string name="session_range">%1$s – %2$s</string>
     <string name="session_open_end">now</string>
     <string name="sessions_overflow">+ %1$d more</string>
 
-    <!-- Actions -->
+    <!-- Actions card -->
     <string name="action_undo">Undo last punch</string>
+    <string name="action_undo_subtitle_empty">No punches recorded yet</string>
+    <string name="action_undo_subtitle_in">Remove arrival at %1$s</string>
+    <string name="action_undo_subtitle_out">Remove departure at %1$s</string>
     <string name="action_clear">Clear history</string>
+    <string name="action_clear_subtitle">Delete all recorded work days</string>
+    <string name="action_clear_subtitle_empty">No recorded work days</string>
+
+    <!-- Clear history confirmation dialog -->
+    <string name="dialog_clear_title">Clear all history?</string>
+    <string name="dialog_clear_message">This will permanently delete all recorded arrival and departure punches. This cannot be undone.</string>
+    <string name="dialog_clear_confirm">Clear</string>
+    <string name="dialog_cancel">Cancel</string>
 
     <!-- History -->
     <string name="history_empty">No days recorded yet</string>
 
-    <!-- Feedback. Transient successes use a Toast; save failures use the inline banner. -->
+    <!-- Feedback -->
     <string name="snack_entered">Punched in at %1$s</string>
     <string name="snack_left">Punched out at %1$s</string>
+    <string name="snack_undo_action">Undo</string>
     <string name="snack_undone">Last punch removed</string>
     <string name="snack_cleared">History cleared</string>
     <string name="error_save_failed">Could not save. Tap again to retry.</string>
@@ -46,5 +65,4 @@
     <!-- Home screen widget -->
     <string name="widget_label">Work status</string>
     <string name="widget_description">Tap to record arriving at or leaving work</string>
-    <string name="widget_tap_hint">Tap to change</string>
 </resources>

@@ -22,6 +22,7 @@
 
     <!-- Status -->
     <color name="wt_success">#34C77B</color>
+    <color name="wt_success_soft">#2634C77B</color>
     <color name="wt_error">#FF5A5F</color>
     <color name="wt_error_soft">#26FF5A5F</color>
 

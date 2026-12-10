@@ -1,11 +1,24 @@
 package me.Integer.WorkTimer
 
+import android.content.res.ColorStateList
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import me.Integer.WorkTimer.data.PunchError
 import me.Integer.WorkTimer.data.PunchResult
 import me.Integer.WorkTimer.data.PunchState
@@ -13,57 +26,54 @@ import me.Integer.WorkTimer.data.UndoResult
 import me.Integer.WorkTimer.data.WorkDaySummary
 import me.Integer.WorkTimer.data.WorkPunchRepository
 import me.Integer.WorkTimer.data.WorkSegment
+import me.Integer.WorkTimer.data.WorkTimeCalculator
 import me.Integer.WorkTimer.databinding.ActivityMainBinding
 import me.Integer.WorkTimer.databinding.ItemHistoryDayBinding
+import me.Integer.WorkTimer.databinding.ItemSessionRowBinding
 import me.Integer.WorkTimer.util.DurationFormat
+import me.Integer.WorkTimer.widget.WorkToggleWidget
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Single screen of the Work Timer app.
- *
- * This class holds logic only: render, toggle, undo, clear, and the bounded ticker. Every size,
- * colour and type ramp comes from resources, so the screen cannot drift from the shared styles.
+ * Single screen of the Work Timer app, styled after LocalWhisper's One UI Material 3 design system.
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var repository: WorkPunchRepository
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     private val zone: ZoneId
         get() = ZoneId.systemDefault()
 
-    /** Day the current UI was rendered for; used to re-render on midnight rollover. */
-    private var renderedDay: LocalDate? = null
+    /** Tracks the last rendered history snapshot so 1-second ticks avoid redundant row inflation. */
+    private var lastHistoryKey: String? = null
 
-    /**
-     * Re-renders the summary every second while the screen is visible and clocked in.
-     *
-     * Self-rescheduling. [startTickerIfActive] always removes any pending callback before posting,
-     * so rapid taps cannot stack duplicate loops, and [onPause] cancels it entirely.
-     */
     private val ticker = object : Runnable {
         override fun run() {
             render()
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this, TICK_MILLIS)
+            mainHandler.postDelayed(this, TICK_MILLIS)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         repository = WorkPunchRepository(this)
 
-        binding.punchButton.setOnClickListener { onTogglePunch() }
-        binding.undoButton.setOnClickListener { onUndoPunch() }
-        binding.clearButton.setOnClickListener { onClearHistory() }
+        applyWindowInsets()
+        setupActions()
     }
 
     override fun onResume() {
         super.onResume()
+        lastHistoryKey = null
         render()
         startTickerIfActive()
     }
@@ -73,51 +83,78 @@ class MainActivity : AppCompatActivity() {
         stopTicker()
     }
 
-    // ---------------------------------------------------------------- rendering
+    // ---------------------------------------------------------------- setup
 
-    /**
-     * Renders today's summary. Re-renders the history list if the device date has rolled over.
-     */
-    private fun render() {
-        val now = System.currentTimeMillis()
-        val today = LocalDate.now(zone)
-
-        val dayChanged = renderedDay != null && renderedDay != today
-        renderedDay = today
-
-        val summary = repository.summaryFor(today, zone, now)
-
-        binding.dateSubtitle.text = today.format(DATE_FORMAT)
-        bindStatusPill()
-        bindTotals(summary)
-        bindSessions(summary, now)
-        bindButtonState()
-
-        if (dayChanged || binding.historyContainer.childCount == 0) {
-            renderHistory()
+    private fun applyWindowInsets() {
+        val horizontal = resources.getDimensionPixelSize(R.dimen.page_margin_horizontal)
+        val baseTop = resources.getDimensionPixelSize(R.dimen.page_margin_vertical)
+        val baseBottom = resources.getDimensionPixelSize(R.dimen.page_margin_vertical)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootScroll) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.contentContainer.setPadding(
+                horizontal + bars.left,
+                baseTop + bars.top,
+                horizontal + bars.right,
+                baseBottom + bars.bottom
+            )
+            insets
         }
     }
 
-    private fun bindStatusPill() {
-        val isIn = repository.state() == PunchState.IN
-
-        binding.statusPillText.text =
-            getString(if (isIn) R.string.widget_at_work else R.string.widget_out_of_work)
-
-        val dotColor = ContextCompat.getColor(
-            this,
-            if (isIn) R.color.wt_success else R.color.wt_accent
-        )
-        binding.statusDot.background = makeTintedDot(dotColor)
+    private fun setupActions() {
+        binding.punchButton.setOnClickListener { onTogglePunch() }
+        binding.undoRow.setOnClickListener { onUndoPunch() }
+        binding.clearRow.setOnClickListener { confirmClearHistory() }
     }
 
-    /**
-     * Builds the state dot drawable tinted for [color], so the XML default is never mutated.
-     */
-    private fun makeTintedDot(color: Int): android.graphics.drawable.Drawable {
-        val drawable = ContextCompat.getDrawable(this, R.drawable.bg_status_dot)?.mutate()
+    // ---------------------------------------------------------------- rendering
+
+    private fun render() {
+        val now = System.currentTimeMillis()
+        val today = LocalDate.now(zone)
+        val punches = repository.punches()
+        val isIn = WorkTimeCalculator.currentState(punches) == PunchState.IN
+        val openStart = if (isIn) punches.lastOrNull() else null
+        val segments = WorkTimeCalculator.segmentsFrom(punches, now)
+        val summary = WorkTimeCalculator.summaryForDay(segments, today, zone)
+
+        bindHeaderAndStatus(today, isIn)
+        bindTotals(summary)
+        bindPunchButton(isIn)
+        bindSessions(summary, openStart, now)
+        bindActionRows(punches, isIn)
+
+        val historyKey = "$today|${punches.size}|${punches.lastOrNull() ?: 0L}|${summary.totalMillis / 60_000L}"
+        if (historyKey != lastHistoryKey) {
+            lastHistoryKey = historyKey
+            renderHistory(segments, today, openStart)
+        }
+    }
+
+    private fun bindHeaderAndStatus(today: LocalDate, isIn: Boolean) {
+        val stateLabel = getString(if (isIn) R.string.widget_at_work else R.string.widget_out_of_work)
+        val statusColor = ContextCompat.getColor(
+            this,
+            if (isIn) R.color.wt_success else R.color.wt_text_secondary
+        )
+        val pillBgColor = ContextCompat.getColor(
+            this,
+            if (isIn) R.color.wt_success_soft else R.color.wt_pill_bg
+        )
+
+        binding.statusSubtitle.text = getString(R.string.status_header_format, stateLabel, today.format(DATE_FORMAT))
+        binding.statusSubtitle.setTextColor(statusColor)
+
+        binding.statusPillText.text = stateLabel
+        binding.statusPillText.setTextColor(statusColor)
+        binding.statusDot.background = makeTintedDrawable(R.drawable.bg_status_dot, statusColor)
+        binding.statusPill.background = makeTintedDrawable(R.drawable.bg_status_pill, pillBgColor)
+    }
+
+    private fun makeTintedDrawable(@DrawableRes resId: Int, color: Int): Drawable {
+        val drawable = ContextCompat.getDrawable(this, resId)?.mutate()
         drawable?.setTint(color)
-        return drawable ?: android.graphics.drawable.ColorDrawable(color)
+        return drawable ?: ColorDrawable(color)
     }
 
     private fun bindTotals(summary: WorkDaySummary) {
@@ -125,124 +162,171 @@ class MainActivity : AppCompatActivity() {
         binding.goalText.text = getString(R.string.goal_target, DurationFormat.formatDuration(summary.goalMillis))
 
         val reached = summary.isComplete
-        binding.goalRemainingText.text = if (reached) {
-            ""
-        } else {
-            getString(R.string.goal_remaining, DurationFormat.formatDuration(summary.remainingMillis))
+        binding.goalRemainingText.visibility = if (reached) View.GONE else View.VISIBLE
+        if (!reached) {
+            binding.goalRemainingText.text =
+                getString(R.string.goal_remaining, DurationFormat.formatDuration(summary.remainingMillis))
         }
         binding.goalMetRow.visibility = if (reached) View.VISIBLE else View.GONE
 
-        // 1000 steps rather than 100: a 48sp ticking total with a coarse bar visibly stutters.
-        binding.progressTrack.progress = (summary.progressFraction * PROGRESS_STEPS).toInt()
+        val progress = (summary.progressFraction * PROGRESS_STEPS).toInt()
             .coerceIn(0, PROGRESS_STEPS)
+        binding.progressTrack.setProgressCompat(progress, true)
+        binding.progressTrack.setIndicatorColor(
+            ContextCompat.getColor(this, if (reached) R.color.wt_success else R.color.wt_accent)
+        )
     }
 
-    /**
-     * Fills the per-session breakdown.
-     *
-     * The segment count is bounded by the punch cap but can still be large, so display is capped at
-     * [MAX_SESSION_ROWS] with an overflow line rather than building an unbounded view tree.
-     */
-    private fun bindSessions(summary: WorkDaySummary, now: Long) {
+    private fun bindPunchButton(isIn: Boolean) {
+        val bgColorRes = if (isIn) R.color.wt_accent_container else R.color.wt_accent
+        val fgColorRes = if (isIn) R.color.wt_accent_on_container else R.color.wt_accent_on
+        val iconRes = if (isIn) R.drawable.ic_stop else R.drawable.ic_play
+        val textRes = if (isIn) R.string.button_leave else R.string.button_enter
+
+        val bgColor = ContextCompat.getColor(this, bgColorRes)
+        val fgColor = ContextCompat.getColor(this, fgColorRes)
+
+        binding.punchButton.setText(textRes)
+        binding.punchButton.setIconResource(iconRes)
+        binding.punchButton.backgroundTintList = ColorStateList.valueOf(bgColor)
+        binding.punchButton.setTextColor(fgColor)
+        binding.punchButton.iconTint = ColorStateList.valueOf(fgColor)
+    }
+
+    private fun bindSessions(summary: WorkDaySummary, openStart: Long?, now: Long) {
         val container = binding.sessionsContainer
         container.removeAllViews()
 
         val sessions = summary.sessions
         if (sessions.isEmpty()) {
+            binding.sessionsDivider.visibility = View.GONE
             binding.sessionsPanel.visibility = View.GONE
             return
         }
+
+        binding.sessionsDivider.visibility = View.VISIBLE
         binding.sessionsPanel.visibility = View.VISIBLE
 
+        val inflater = LayoutInflater.from(this)
         val visibleCount = minOf(sessions.size, MAX_SESSION_ROWS)
         for (index in 0 until visibleCount) {
-            container.addView(makeSessionLine(sessionLine(sessions[index], now)))
+            val segment = sessions[index]
+            val isOpen = openStart != null && segment.start == openStart
+            container.addView(makeSessionRow(inflater, segment, isOpen, now))
         }
 
         val overflow = sessions.size - visibleCount
         if (overflow > 0) {
-            container.addView(makeSessionLine(getString(R.string.sessions_overflow, overflow)))
+            container.addView(makeOverflowLabel(getString(R.string.sessions_overflow, overflow)))
         }
     }
 
-    private fun sessionLine(segment: WorkSegment, now: Long): String {
-        val start = DurationFormat.formatClock(segment.start, zone)
-        val end = segment.end?.let { DurationFormat.formatClock(it, zone) }
-            ?: getString(R.string.session_open_end)
-        val span = DurationFormat.formatDuration((segment.end ?: now) - segment.start)
-        return getString(R.string.session_line, start, end, span)
+    private fun makeSessionRow(
+        inflater: LayoutInflater,
+        segment: WorkSegment,
+        isOpen: Boolean,
+        now: Long
+    ): View {
+        val rowBinding = ItemSessionRowBinding.inflate(inflater, binding.sessionsContainer, false)
+        val endMillis = segment.end ?: now
+        val spanMillis = (endMillis - segment.start).coerceAtLeast(0L)
+
+        rowBinding.sessionRangeText.text = formatSessionRange(segment, isOpen)
+        rowBinding.sessionDurationText.text = DurationFormat.formatDuration(spanMillis)
+        rowBinding.sessionDurationText.setTextColor(
+            ContextCompat.getColor(this, if (isOpen) R.color.wt_success else R.color.wt_text_primary)
+        )
+        return rowBinding.root
     }
 
-    private fun makeSessionLine(text: String): TextView {
+    private fun makeOverflowLabel(text: String): TextView {
+        val topPad = dpToPx(4)
         return TextView(this).apply {
             this.text = text
             textSize = 13f
             setTextColor(ContextCompat.getColor(context, R.color.wt_text_secondary))
-            setPadding(0, SESSION_LINE_PADDING, 0, SESSION_LINE_PADDING)
+            setPadding(0, topPad, 0, 0)
         }
     }
 
-    private fun bindButtonState() {
-        val isIn = repository.state() == PunchState.IN
+    private fun bindActionRows(punches: List<Long>, isIn: Boolean) {
+        val hasPunches = punches.isNotEmpty()
+        val rowAlpha = if (hasPunches) 1f else DISABLED_ROW_ALPHA
 
-        binding.punchButton.text =
-            getString(if (isIn) R.string.button_leave else R.string.button_enter)
-        binding.punchButton.setBackgroundResource(
-            if (isIn) R.drawable.bg_punch_button_leave else R.drawable.bg_punch_button_enter
+        binding.undoRow.isEnabled = hasPunches
+        binding.undoRow.alpha = rowAlpha
+        binding.undoSubtitle.text = if (!hasPunches) {
+            getString(R.string.action_undo_subtitle_empty)
+        } else {
+            val lastClock = DurationFormat.formatClock(punches.last(), zone)
+            getString(
+                if (isIn) R.string.action_undo_subtitle_in else R.string.action_undo_subtitle_out,
+                lastClock
+            )
+        }
+
+        binding.clearRow.isEnabled = hasPunches
+        binding.clearRow.alpha = rowAlpha
+        binding.clearSubtitle.text = getString(
+            if (hasPunches) R.string.action_clear_subtitle else R.string.action_clear_subtitle_empty
         )
     }
 
-    /**
-     * Fills the history card, one row per day with recorded work, separated by inset dividers.
-     */
-    private fun renderHistory() {
+    private fun renderHistory(segments: List<WorkSegment>, today: LocalDate, openStart: Long?) {
         val container = binding.historyContainer
         container.removeAllViews()
 
-        val history = repository.history(LocalDate.now(zone), zone, System.currentTimeMillis())
+        val history = WorkTimeCalculator.summariesForRecentDays(
+            segments = segments,
+            today = today,
+            zone = zone,
+            days = WorkTimeCalculator.MAX_HISTORY_DAYS
+        )
 
         binding.historyEmptyText.visibility = if (history.isEmpty()) View.VISIBLE else View.GONE
 
+        val inflater = LayoutInflater.from(this)
         history.forEachIndexed { index, summary ->
             if (index > 0) {
                 container.addView(makeDivider())
             }
-            container.addView(makeHistoryRow(summary))
+            container.addView(makeHistoryRow(inflater, summary, openStart))
         }
     }
 
-    /**
-     * Inflates one history row.
-     */
-    private fun makeHistoryRow(summary: WorkDaySummary): View {
-        val rowBinding = ItemHistoryDayBinding.inflate(LayoutInflater.from(this), binding.historyContainer, false)
-
+    private fun makeHistoryRow(
+        inflater: LayoutInflater,
+        summary: WorkDaySummary,
+        openStart: Long?
+    ): View {
+        val rowBinding = ItemHistoryDayBinding.inflate(inflater, binding.historyContainer, false)
         rowBinding.historyDateText.text = summary.date.format(DATE_FORMAT)
         rowBinding.historyDurationText.text = DurationFormat.formatDuration(summary.totalMillis)
-        rowBinding.historyCheckIcon.visibility =
-            if (summary.isComplete) View.VISIBLE else View.INVISIBLE
-        rowBinding.historySessionsText.text = sessionSummaryLine(summary)
-
+        rowBinding.historyCheckIcon.visibility = if (summary.isComplete) View.VISIBLE else View.GONE
+        rowBinding.historySessionsText.text = summary.sessions.joinToString(" · ") { segment ->
+            val isOpen = openStart != null && segment.start == openStart
+            formatSessionRange(segment, isOpen)
+        }
         return rowBinding.root
     }
 
-    /**
-     * One-line summary of a day's sessions, e.g. `09:03 \u2013 12:00 \u00b7 2h 57m`.
-     */
-    private fun sessionSummaryLine(summary: WorkDaySummary): String {
-        val now = System.currentTimeMillis()
-        return summary.sessions.joinToString("   ") { sessionLine(it, now) }
+    private fun formatSessionRange(segment: WorkSegment, isOpen: Boolean): String {
+        val start = DurationFormat.formatClock(segment.start, zone)
+        val end = if (isOpen || segment.end == null) {
+            getString(R.string.session_open_end)
+        } else {
+            DurationFormat.formatClock(segment.end, zone)
+        }
+        return getString(R.string.session_range, start, end)
     }
 
     private fun makeDivider(): View {
+        val inset = resources.getDimensionPixelSize(R.dimen.row_padding_horizontal)
+        val height = resources.getDimensionPixelSize(R.dimen.divider_height)
         return View(this).apply {
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                DIVIDER_HEIGHT_PX
-            ).also { params ->
-                val inset = resources.getDimensionPixelSize(R.dimen.row_padding_horizontal)
-                params.marginStart = inset
-                params.marginEnd = inset
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height).also {
+                it.marginStart = inset
+                it.marginEnd = inset
             }
             setBackgroundColor(ContextCompat.getColor(context, R.color.wt_divider))
         }
@@ -261,7 +345,8 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     getString(R.string.snack_left, DurationFormat.formatClock(result.timestamp, zone))
                 }
-                toast(message)
+                showSnackbar(message, offerUndo = true)
+                WorkToggleWidget.refreshAll(this)
                 startTickerIfActive()
             }
 
@@ -282,10 +367,11 @@ class MainActivity : AppCompatActivity() {
         when (repository.undoLastPunch()) {
             UndoResult.Undone -> {
                 clearError()
-                toast(getString(R.string.snack_undone))
+                showSnackbar(getString(R.string.snack_undone))
+                WorkToggleWidget.refreshAll(this)
             }
 
-            UndoResult.NothingToUndo -> toast(getString(R.string.error_nothing_to_undo))
+            UndoResult.NothingToUndo -> showSnackbar(getString(R.string.error_nothing_to_undo))
 
             UndoResult.Failure -> showError(getString(R.string.error_save_failed))
         }
@@ -294,10 +380,23 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
-    private fun onClearHistory() {
+    private fun confirmClearHistory() {
+        if (repository.punches().isEmpty()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_clear_title)
+            .setMessage(R.string.dialog_clear_message)
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_clear_confirm) { _, _ ->
+                performClearHistory()
+            }
+            .show()
+    }
+
+    private fun performClearHistory() {
         if (repository.clearAll()) {
             clearError()
-            toast(getString(R.string.snack_cleared))
+            showSnackbar(getString(R.string.snack_cleared))
+            WorkToggleWidget.refreshAll(this)
         } else {
             showError(getString(R.string.error_save_failed))
         }
@@ -317,36 +416,36 @@ class MainActivity : AppCompatActivity() {
         binding.errorBanner.visibility = View.GONE
     }
 
-    private fun toast(message: String) {
-        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+    private fun showSnackbar(message: String, offerUndo: Boolean = false) {
+        val snackbar = Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT)
+        if (offerUndo) {
+            snackbar.setAction(R.string.snack_undo_action) { onUndoPunch() }
+        }
+        snackbar.show()
     }
 
     // ---------------------------------------------------------------- ticking
 
-    /**
-     * Starts the per-second re-render, but only while clocked in.
-     */
     private fun startTickerIfActive() {
         stopTicker()
         if (repository.state() == PunchState.IN) {
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(ticker, TICK_MILLIS)
+            mainHandler.postDelayed(ticker, TICK_MILLIS)
         }
     }
 
     private fun stopTicker() {
-        android.os.Handler(android.os.Looper.getMainLooper()).removeCallbacks(ticker)
+        mainHandler.removeCallbacks(ticker)
+    }
+
+    private fun dpToPx(dp: Int): Int {
+        return (dp * resources.displayMetrics.density).toInt()
     }
 
     private companion object {
         const val TICK_MILLIS = 1_000L
         const val PROGRESS_STEPS = 1000
-
-        /** Display cap for the per-session breakdown. */
         const val MAX_SESSION_ROWS = 8
-        const val SESSION_LINE_PADDING = 2
-
-        /** In pixels, so the divider is exactly 1 device pixel regardless of density. */
-        const val DIVIDER_HEIGHT_PX = 1
+        const val DISABLED_ROW_ALPHA = 0.5f
 
         val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM")
     }
