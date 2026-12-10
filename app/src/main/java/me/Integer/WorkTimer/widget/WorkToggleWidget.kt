@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import me.Integer.WorkTimer.R
+import me.Integer.WorkTimer.data.PunchResult
 import me.Integer.WorkTimer.data.PunchState
 import me.Integer.WorkTimer.data.WorkPunchRepository
 
