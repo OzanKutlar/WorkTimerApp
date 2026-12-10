@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/rootScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -16,13 +17,14 @@
         android:paddingEnd="@dimen/page_margin_horizontal"
         android:paddingBottom="@dimen/page_content_padding_bottom">
 
-        <!-- Title block. Negative start margin cancels the internal padding so the glyphs sit on
-             the true page edge, matching the assistant sheet's optical alignment trick. -->
+        <!-- Title block. The -12dp literal cancels the internal padding so the glyphs sit on the
+             true page edge, matching the assistant sheet's optical alignment. A negative @dimen
+             reference is not resolvable in XML, hence the literal. -->
         <TextView
             android:id="@+id/titleText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-@dimen/title_edge_padding"
+            android:layout_marginStart="-12dp"
             android:paddingStart="@dimen/title_edge_padding"
             android:text="@string/app_name"
             android:textColor="@color/wt_text_primary"
@@ -33,7 +35,7 @@
             android:id="@+id/dateSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="-@dimen/title_edge_padding"
+            android:layout_marginStart="-12dp"
             android:layout_marginTop="2dp"
             android:paddingStart="@dimen/title_edge_padding"
             android:textColor="@color/wt_text_secondary"
@@ -106,6 +108,8 @@
                     android:textSize="@dimen/hero_total_text_size"
                     android:textStyle="bold" />
 
+                <!-- Max is 1000 to match PROGRESS_STEPS in MainActivity: a 48sp ticking total with a
+                     100-step bar visibly stutters. -->
                 <ProgressBar
                     android:id="@+id/progressTrack"
                     style="?android:attr/progressBarStyleHorizontal"
@@ -115,7 +119,7 @@
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="@dimen/row_padding_horizontal"
                     android:contentDescription="@string/progress_description"
-                    android:max="@integer/progress_max"
+                    android:max="1000"
                     android:progress="0"
                     android:progressDrawable="@drawable/bg_progress_track" />
 
@@ -163,8 +167,7 @@
                         android:layout_height="@dimen/goal_icon_size"
                         android:contentDescription="@string/goal_reached"
                         android:src="@drawable/ic_check_circle"
-                        app:tint="@color/wt_success"
-                        xmlns:app="http://schemas.android.com/apk/res-auto" />
+                        app:tint="@color/wt_success" />
 
                     <TextView
                         android:id="@+id/goalMetText"
@@ -210,7 +213,8 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- The single tap target -->
+        <!-- The single tap target. A plain TextView wearing a drawable pill rather than a
+             MaterialButton, so the visual result does not depend on the pinned Material version. -->
         <TextView
             android:id="@+id/punchButton"
             android:layout_width="match_parent"

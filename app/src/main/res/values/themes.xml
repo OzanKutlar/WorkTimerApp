@@ -4,9 +4,9 @@
     <!--
       Base application theme.
 
-      NOTE: `colorSurfaceContainerHigh` is deliberately absent. It only exists from Material
-      1.9+ and this module is pinned at material:1.5.0-alpha04, where referencing it would be a
-      resource-link failure. Every attribute below is verified present in 1.5.0.
+      NOTE: the later Material3 additions are deliberately absent. `colorSurfaceContainerHigh`
+      and `colorOutlineVariant` only resolve on Material 1.6+, and this module is pinned at
+      material:1.5.0-alpha04, where referencing either is a resource-link failure.
     -->
     <style name="Base.Theme.WorkTimer" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/wt_accent</item>
@@ -19,7 +19,6 @@
         <item name="colorOnSurface">@color/wt_text_primary</item>
         <item name="colorOnSurfaceVariant">@color/wt_text_secondary</item>
         <item name="colorOutline">@color/wt_text_secondary</item>
-        <item name="colorOutlineVariant">@color/wt_divider</item>
         <item name="colorError">@color/wt_error</item>
     </style>
 
