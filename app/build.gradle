@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'me.Integer.Template'
+    namespace 'me.Integer.WorkTimer'
     compileSdk 34
 
     defaultConfig {
-        applicationId "me.Integer.Template"
+        applicationId "me.Integer.WorkTimer"
         minSdk 30
         targetSdk 36
         versionCode 1

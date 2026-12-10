@@ -1,4 +1,4 @@
-package me.Integer.Template
+package me.Integer.WorkTimer
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -7,9 +7,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Instrumented test, which will execute on an Android device.
+ * Instrumented smoke test.
  *
- * See [testing documentation](http://d.android.com/tools/testing).
+ * Verifies the package rename propagated through `namespace`, `applicationId` and the manifest.
+ * If the assertion below fails, one of those three still references the old `Template` name.
  */
 @RunWith(AndroidJUnit4::class)
 class ExampleInstrumentedTest {
@@ -17,6 +18,6 @@ class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("me.Integer.Template", appContext.packageName)
+        assertEquals("me.Integer.WorkTimer", appContext.packageName)
     }
 }

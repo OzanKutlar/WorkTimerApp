@@ -1,4 +1,43 @@
 <resources>
-    <string name="app_name">Template</string>
-    <string name="hello_template">Hello Template!</string>
+    <string name="app_name">Work Timer</string>
+
+    <!-- Main screen: button -->
+    <string name="button_enter">I\'ve arrived</string>
+    <string name="button_leave">I\'m leaving work</string>
+
+    <!-- Main screen: status line -->
+    <string name="status_in_since">In since %1$s</string>
+    <string name="status_out_at">Last out at %1$s</string>
+    <string name="status_no_punches_today">No punches today</string>
+
+    <!-- Main screen: totals and goal -->
+    <string name="total_label">Today</string>
+    <string name="goal_target">Goal: %1$s</string>
+    <string name="goal_remaining">%1$s to go</string>
+    <string name="goal_reached">Goal reached \u2713</string>
+    <string name="progress_description">Progress toward today\'s goal</string>
+
+    <!-- Main screen: history -->
+    <string name="history_title">History</string>
+    <string name="history_empty">No days recorded yet</string>
+
+    <!-- Main screen: actions -->
+    <string name="action_undo">Undo last punch</string>
+    <string name="action_clear">Clear history</string>
+
+    <!-- Feedback -->
+    <string name="snack_entered">Punched in at %1$s</string>
+    <string name="snack_left">Punched out at %1$s</string>
+    <string name="snack_undone">Last punch removed</string>
+    <string name="snack_cleared">History cleared</string>
+    <string name="error_save_failed">Could not save. Try again.</string>
+    <string name="error_nothing_to_undo">Nothing to undo</string>
+    <string name="error_list_full">History is full. Clear it first.</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_label">Work status</string>
+    <string name="widget_description">Tap to record arriving at or leaving work</string>
+    <string name="widget_at_work">At work</string>
+    <string name="widget_out_of_work">Out of work</string>
+    <string name="widget_tap_hint">Tap to change</string>
 </resources>
