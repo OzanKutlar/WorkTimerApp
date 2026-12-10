@@ -1,10 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Base application theme. -->
+    <!--
+      Base application theme.
+
+      NOTE: `colorSurfaceContainerHigh` is deliberately absent. It only exists from Material
+      1.9+ and this module is pinned at material:1.5.0-alpha04, where referencing it would be a
+      resource-link failure. Every attribute below is verified present in 1.5.0.
+    -->
     <style name="Base.Theme.WorkTimer" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/wt_accent</item>
+        <item name="colorOnPrimary">@color/wt_accent_on</item>
+        <item name="colorPrimaryContainer">@color/wt_accent_container</item>
+        <item name="colorOnPrimaryContainer">@color/wt_accent_on_container</item>
+        <item name="android:colorBackground">@color/wt_bg</item>
+        <item name="android:windowBackground">@color/wt_bg</item>
+        <item name="colorSurface">@color/wt_card_bg</item>
+        <item name="colorOnSurface">@color/wt_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/wt_text_secondary</item>
+        <item name="colorOutline">@color/wt_text_secondary</item>
+        <item name="colorOutlineVariant">@color/wt_divider</item>
+        <item name="colorError">@color/wt_error</item>
     </style>
 
     <style name="Theme.WorkTimer" parent="Base.Theme.WorkTimer" />
+
+    <!--
+      Reusable building blocks. Card attributes are set explicitly rather than inheriting a
+      Widget.Material3.CardView parent, so the visual result does not depend on which Material
+      version the module resolves at build time.
+    -->
+
+    <style name="Widget.WorkTimer.GroupCard" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="cardBackgroundColor">@color/wt_card_bg</item>
+        <item name="cardCornerRadius">@dimen/card_corner_radius</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="Widget.WorkTimer.SectionHeader" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/section_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/section_padding_top</item>
+        <item name="android:paddingEnd">@dimen/section_padding_horizontal</item>
+        <item name="android:paddingBottom">@dimen/section_padding_bottom</item>
+        <item name="android:textColor">@color/wt_section_header</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.WorkTimer.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">@dimen/row_min_height</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">@dimen/row_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/row_padding_vertical</item>
+        <item name="android:paddingEnd">@dimen/row_padding_horizontal</item>
+        <item name="android:paddingBottom">@dimen/row_padding_vertical</item>
+    </style>
+
+    <style name="Widget.WorkTimer.RowTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/wt_text_primary</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="Widget.WorkTimer.RowValue" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">3dp</item>
+        <item name="android:textColor">@color/wt_accent</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.WorkTimer.RowSummary" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">3dp</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+        <item name="android:textColor">@color/wt_text_secondary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.WorkTimer.Divider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginStart">@dimen/row_padding_horizontal</item>
+        <item name="android:layout_marginEnd">@dimen/row_padding_horizontal</item>
+        <item name="android:background">@color/wt_divider</item>
+    </style>
+
 </resources>

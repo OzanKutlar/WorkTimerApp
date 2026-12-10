@@ -2,7 +2,6 @@ package me.Integer.WorkTimer.data
 
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 /**
  * Pure interval arithmetic over a chronological punch list.
@@ -23,8 +22,6 @@ import java.time.temporal.ChronoUnit
  * 01:00 shift contribute its correct halves to two different days.
  */
 object WorkTimeCalculator {
-
-    private const val MILLIS_PER_HOUR = 60L * 60L * 1000L
 
     /**
      * Pairs the punch list into [WorkSegment]s.
@@ -166,17 +163,4 @@ object WorkTimeCalculator {
 
     /** Upper bound on how many days of history the app will render. */
     const val MAX_HISTORY_DAYS: Int = 30
-
-    /**
-     * Whole hours between two epoch millis, truncated toward zero.
-     *
-     * Used for the human-readable "since 09:03 (7h ago)" line.
-     */
-    fun hoursBetween(fromMillis: Long, toMillis: Long): Long {
-        if (toMillis <= fromMillis) return 0L
-        return ChronoUnit.MILLIS.between(
-            java.time.Instant.ofEpochMilli(fromMillis),
-            java.time.Instant.ofEpochMilli(toMillis)
-        ) / MILLIS_PER_HOUR
-    }
 }

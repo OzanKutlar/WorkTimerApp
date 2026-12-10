@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night palette. Mirrors values/colors.xml key for key. -->
+
+    <!-- Surfaces -->
+    <color name="wt_bg">#000000</color>
+    <color name="wt_card_bg">#17171A</color>
+    <color name="wt_card_elevated">#232327</color>
+    <color name="wt_divider">#2C2C30</color>
+    <color name="wt_pill_bg">#26262B</color>
+
+    <!-- Text -->
+    <color name="wt_text_primary">#FAFAFA</color>
+    <color name="wt_text_secondary">#8E8E93</color>
+    <color name="wt_section_header">#A3A3A8</color>
+
+    <!-- Accent -->
+    <color name="wt_accent">#3E91FF</color>
+    <color name="wt_accent_on">#FFFFFF</color>
+    <color name="wt_accent_container">#10335C</color>
+    <color name="wt_accent_on_container">#D6E8FF</color>
+
+    <!-- Status -->
+    <color name="wt_success">#34C77B</color>
+    <color name="wt_error">#FF5A5F</color>
+    <color name="wt_error_soft">#26FF5A5F</color>
+
+    <color name="white">#FFFFFFFF</color>
+</resources>

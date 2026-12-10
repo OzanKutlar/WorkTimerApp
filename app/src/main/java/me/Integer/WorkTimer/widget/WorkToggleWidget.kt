@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import me.Integer.WorkTimer.R
 import me.Integer.WorkTimer.data.PunchResult
@@ -14,10 +15,9 @@ import me.Integer.WorkTimer.data.WorkPunchRepository
 /**
  * One-tap home screen widget.
  *
- * Shows nothing but the current state — `At work` or `Out of work` — and toggles it when tapped.
- * The ticking timer deliberately lives in the app, not here: `RemoteViews` can only be refreshed
- * when the host process runs something, and a widget that self-schedules every second would drain
- * the battery for a number the user is not looking at.
+ * Shows nothing but the current state and toggles it when tapped. The ticking timer deliberately
+ * lives in the app: `RemoteViews` only repaints when the host process runs something, and a widget
+ * that self-schedules every second would drain the battery for a number the user is not looking at.
  *
  * The whole card is a single tap target, so there is no dead zone to miss.
  */
@@ -45,66 +45,51 @@ class WorkToggleWidget : AppWidgetProvider() {
             return
         }
 
-        handleToggle(context, appWidgetId)
+        handleToggle(context)
     }
 
     /**
      * Flips the punch state and repaints every instance of the widget.
      *
-     * Repainting all instances (rather than just the tapped one) keeps the home screen consistent
-     * when the user has the widget in more than one place.
+     * Repainting all instances rather than just the tapped one keeps the home screen consistent when
+     * the widget is placed in more than one location.
      */
-    private fun handleToggle(context: Context, tappedWidgetId: Int) {
+    private fun handleToggle(context: Context) {
         val repository = WorkPunchRepository(context)
-
         val updated = repository.toggle(System.currentTimeMillis())
+
+        if (updated !is PunchResult.Success) {
+            // Nothing actionable to surface on a widget. The stored state is left untouched so a
+            // subsequent tap can retry.
+            return
+        }
 
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(
             android.content.ComponentName(context, WorkToggleWidget::class.java)
         )
-
         for (appWidgetId in ids) {
             updateWidget(context, manager, appWidgetId)
-        }
-
-        // Tapping the widget should not open anything; swallow the event explicitly.
-        if (updated is PunchResult.Failure) {
-            // Nothing actionable to show on a widget, but the state is left untouched so a
-            // subsequent tap can retry.
-            return
         }
     }
 
     /**
      * Renders one widget instance.
      *
-     * Wrapped in `runCatching` so that a corrupt state degrades to a recoverable prompt rather
-     * than crashing the launcher process.
+     * Wrapped in `runCatching` so a corrupt state degrades to the out-of-work pill rather than
+     * throwing inside the launcher's process.
      */
     private fun updateWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int
     ) {
-        val views = RemoteViews(context.packageName, R.layout.widget_work_toggle)
-
         val isIn = runCatching { WorkPunchRepository(context).state() == PunchState.IN }
             .getOrDefault(false)
 
-        views.setTextViewText(
-            R.id.widgetStateText,
-            context.getString(if (isIn) R.string.widget_at_work else R.string.widget_out_of_work)
-        )
-        views.setInt(
-            R.id.widgetRoot,
-            "setBackgroundColor",
-            context.resources.getColor(
-                if (isIn) R.color.work_in_green else R.color.work_out_indigo,
-                context.theme
-            )
-        )
-
+        val views = RemoteViews(context.packageName, R.layout.widget_work_toggle)
+        views.setViewVisibility(R.id.pillIn, if (isIn) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.pillOut, if (isIn) View.GONE else View.VISIBLE)
         views.setOnClickPendingIntent(R.id.widgetRoot, togglePendingIntent(context, appWidgetId))
 
         val rendered = runCatching {
@@ -112,15 +97,16 @@ class WorkToggleWidget : AppWidgetProvider() {
         }.isSuccess
 
         if (!rendered) {
-            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widgetStateText)
+            // Nothing further to do; the next onUpdate or tap will retry.
+            return
         }
     }
 
     /**
      * Builds the tap [PendingIntent] for one widget instance.
      *
-     * [PendingIntent.FLAG_IMMUTABLE] is mandatory at `targetSdk` 31+, which this app exceeds.
-     * Each instance gets a distinct request code so their PendingIntents never collide.
+     * [PendingIntent.FLAG_IMMUTABLE] is mandatory at `targetSdk` 31+, which this app exceeds. Each
+     * instance gets a distinct request code so their PendingIntents never collide.
      */
     private fun togglePendingIntent(context: Context, appWidgetId: Int): PendingIntent {
         val intent = Intent(context, WorkToggleWidget::class.java).apply {

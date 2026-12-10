@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Read-only progress display. A Slider was rejected on purpose: it is a draggable input, and a
+  progress bar the user can accidentally drag is a false affordance.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/wt_pill_bg" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <solid android:color="@color/wt_success" />
+                <corners android:radius="999dp" />
+            </shape>
+        </clip>
+    </item>
+
+</layer-list>

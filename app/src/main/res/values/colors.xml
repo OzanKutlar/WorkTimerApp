@@ -1,16 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!--
+      Light palette. Mirrors the LocalWhisper design vocabulary so both apps read as siblings.
+      Prefixed wt_ because it is WorkTimer's own copy, not a shared resource.
+    -->
 
-    <!-- Work Timer. Literal values are required: RemoteViews cannot resolve theme attributes. -->
-    <color name="work_in_green">#FF1B8F4B</color>
-    <color name="work_out_indigo">#FF3F51B5</color>
-    <color name="work_goal_met">#FF1B8F4B</color>
-    <color name="work_remaining">#FF6B5B95</color>
+    <!-- Surfaces -->
+    <color name="wt_bg">#F2F2F2</color>
+    <color name="wt_card_bg">#FCFCFC</color>
+    <color name="wt_card_elevated">#ECECEF</color>
+    <color name="wt_divider">#E2E2E5</color>
+    <color name="wt_pill_bg">#E6E6EA</color>
+
+    <!-- Text -->
+    <color name="wt_text_primary">#111111</color>
+    <color name="wt_text_secondary">#6F6F73</color>
+    <color name="wt_section_header">#6F6F73</color>
+
+    <!-- Accent -->
+    <color name="wt_accent">#0072DE</color>
+    <color name="wt_accent_on">#FFFFFF</color>
+    <color name="wt_accent_container">#D6E8FF</color>
+    <color name="wt_accent_on_container">#00315F</color>
+
+    <!-- Status -->
+    <color name="wt_success">#1E9E5A</color>
+    <color name="wt_error">#E0353B</color>
+    <color name="wt_error_soft">#1CE0353B</color>
+
+    <color name="white">#FFFFFFFF</color>
 </resources>
