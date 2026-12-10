@@ -27,7 +27,8 @@
     <dimen name="divider_height">1dp</dimen>
 
     <!-- Hero card -->
-    <dimen name="hero_total_text_size">44sp</dimen>
+    <dimen name="countdown_ring_size">220dp</dimen>
+    <dimen name="countdown_ring_thickness">10dp</dimen>
     <dimen name="progress_track_height">6dp</dimen>
     <dimen name="punch_button_height">56dp</dimen>
     <dimen name="punch_button_corner_radius">28dp</dimen>

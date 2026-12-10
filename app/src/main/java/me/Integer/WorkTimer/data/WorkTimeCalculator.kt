@@ -1,6 +1,7 @@
 package me.Integer.WorkTimer.data
 
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 /**
@@ -76,6 +77,16 @@ object WorkTimeCalculator {
         return startOfDay(date.plusDays(1), zone)
     }
 
+    /** Epoch millis of the first day of [yearMonth] at 00:00 in [zone]. */
+    fun startOfMonth(yearMonth: YearMonth, zone: ZoneId): Long {
+        return yearMonth.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    }
+
+    /** Exclusive upper bound of [yearMonth], i.e. the next month's 1st at 00:00 in [zone]. */
+    fun endOfMonth(yearMonth: YearMonth, zone: ZoneId): Long {
+        return startOfMonth(yearMonth.plusMonths(1), zone)
+    }
+
     /**
      * Millis of [segment] that fall inside `[dayStart, dayEnd]`.
      *
@@ -127,6 +138,39 @@ object WorkTimeCalculator {
             totalMillis = total,
             goalMillis = goalMillis,
             sessions = contributing
+        )
+    }
+
+    /**
+     * Builds the [WorkMonthSummary] for [yearMonth], clipping every segment to the month's
+     * half-open `[start, end)` bounds so overnight month-end shifts split cleanly.
+     */
+    fun summaryForMonth(
+        segments: List<WorkSegment>,
+        yearMonth: YearMonth,
+        zone: ZoneId,
+        goalMillis: Long = MONTHLY_GOAL_MILLIS
+    ): WorkMonthSummary {
+        val monthStart = startOfMonth(yearMonth, zone)
+        val monthEnd = endOfMonth(yearMonth, zone)
+        val total = totalMillisForDay(segments, monthStart, monthEnd)
+
+        val daysInMonth = yearMonth.lengthOfMonth()
+        var daysWorked = 0
+        var day = 1
+        while (day <= daysInMonth) {
+            val date = yearMonth.atDay(day)
+            if (totalMillisForDay(segments, startOfDay(date, zone), endOfDay(date, zone)) > 0L) {
+                daysWorked++
+            }
+            day++
+        }
+
+        return WorkMonthSummary(
+            yearMonth = yearMonth,
+            totalMillis = total,
+            goalMillis = goalMillis,
+            daysWorked = daysWorked
         )
     }
 

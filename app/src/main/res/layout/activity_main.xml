@@ -61,7 +61,7 @@
                     android:paddingEnd="@dimen/row_padding_horizontal"
                     android:paddingBottom="20dp">
 
-                    <!-- Label + status pill -->
+                    <!-- Daily goal label + status pill -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -69,11 +69,10 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            android:id="@+id/heroLabel"
+                            android:id="@+id/heroGoalLabel"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/hero_label"
                             android:textColor="@color/wt_text_secondary"
                             android:textSize="14sp" />
 
@@ -108,82 +107,87 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Hero duration -->
-                    <TextView
-                        android:id="@+id/heroTotalText"
-                        android:layout_width="match_parent"
+                    <!-- 7.5 hour circular countdown ring -->
+                    <FrameLayout
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/wt_text_primary"
-                        android:textSize="@dimen/hero_total_text_size"
-                        android:textStyle="bold" />
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="16dp">
 
-                    <!-- Progress toward daily goal -->
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/progressTrack"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:contentDescription="@string/progress_description"
-                        android:max="1000"
-                        android:progress="0"
-                        app:indicatorColor="@color/wt_accent"
-                        app:trackColor="@color/wt_pill_bg"
-                        app:trackCornerRadius="3dp"
-                        app:trackThickness="@dimen/progress_track_height" />
-
-                    <!-- Goal & remaining / completed -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/goalText"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:textColor="@color/wt_text_secondary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/goalRemainingText"
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
+                            android:id="@+id/countdownRing"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFeatureSettings="tnum"
-                            android:textColor="@color/wt_text_secondary"
-                            android:textSize="14sp" />
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/progress_description"
+                            android:indeterminate="false"
+                            android:max="27000"
+                            android:progress="27000"
+                            app:indicatorColor="@color/wt_accent"
+                            app:indicatorDirectionCircular="clockwise"
+                            app:indicatorSize="@dimen/countdown_ring_size"
+                            app:trackColor="@color/wt_pill_bg"
+                            app:trackCornerRadius="5dp"
+                            app:trackThickness="@dimen/countdown_ring_thickness" />
 
                         <LinearLayout
-                            android:id="@+id/goalMetRow"
-                            android:layout_width="wrap_content"
+                            android:layout_width="172dp"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:visibility="gone">
+                            android:layout_gravity="center"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
 
-                            <ImageView
-                                android:id="@+id/goalMetIcon"
-                                android:layout_width="@dimen/goal_icon_size"
-                                android:layout_height="@dimen/goal_icon_size"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_check_circle"
-                                app:tint="@color/wt_success" />
-
-                            <TextView
-                                android:id="@+id/goalMetText"
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="@string/goal_reached"
-                                android:textColor="@color/wt_success"
-                                android:textSize="14sp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <ImageView
+                                    android:id="@+id/goalMetIcon"
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginEnd="4dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_check_circle"
+                                    android:visibility="gone"
+                                    app:tint="@color/wt_success" />
+
+                                <TextView
+                                    android:id="@+id/countdownCaptionText"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/countdown_remaining_label"
+                                    android:textColor="@color/wt_text_secondary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/heroCountdownText"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:autoSizeMaxTextSize="34sp"
+                                android:autoSizeMinTextSize="22sp"
+                                android:autoSizeTextType="uniform"
+                                android:fontFeatureSettings="tnum"
+                                android:gravity="center"
+                                android:maxLines="1"
+                                android:textColor="@color/wt_text_primary"
+                                android:textSize="34sp"
                                 android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/heroWorkedText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:fontFeatureSettings="tnum"
+                                android:textColor="@color/wt_text_secondary"
+                                android:textSize="13sp" />
                         </LinearLayout>
-                    </LinearLayout>
+                    </FrameLayout>
 
                     <!-- Primary punch toggle button -->
                     <com.google.android.material.button.MaterialButton
@@ -256,6 +260,142 @@
             android:textColor="@color/wt_error"
             android:textSize="14sp"
             android:visibility="gone" />
+
+        <!-- Monthly 45h section -->
+        <TextView
+            style="@style/Widget.WorkTimer.SectionHeader"
+            android:text="@string/section_month" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.WorkTimer.GroupCard">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/row_padding_horizontal"
+                android:paddingTop="20dp"
+                android:paddingEnd="@dimen/row_padding_horizontal"
+                android:paddingBottom="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/monthNameText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="@color/wt_text_secondary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/monthDaysText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/wt_text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/monthTotalText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/wt_text_primary"
+                        android:textSize="28sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/monthGoalText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:paddingBottom="3dp"
+                        android:textColor="@color/wt_text_secondary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/monthProgressTrack"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:contentDescription="@string/month_progress_description"
+                    android:max="1000"
+                    android:progress="0"
+                    app:indicatorColor="@color/wt_accent"
+                    app:trackColor="@color/wt_pill_bg"
+                    app:trackCornerRadius="3dp"
+                    app:trackThickness="@dimen/progress_track_height" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/monthRemainingText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/wt_text_secondary"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:id="@+id/monthGoalMetRow"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/monthGoalMetIcon"
+                            android:layout_width="@dimen/goal_icon_size"
+                            android:layout_height="@dimen/goal_icon_size"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/wt_success" />
+
+                        <TextView
+                            android:id="@+id/monthGoalMetText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:fontFeatureSettings="tnum"
+                            android:text="@string/goal_reached"
+                            android:textColor="@color/wt_success"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/monthPercentText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/wt_accent"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Actions section -->
         <TextView

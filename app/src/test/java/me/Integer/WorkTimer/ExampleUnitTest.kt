@@ -1,15 +1,18 @@
 package me.Integer.WorkTimer
 
 import me.Integer.WorkTimer.data.DAILY_GOAL_MILLIS
+import me.Integer.WorkTimer.data.MONTHLY_GOAL_MILLIS
 import me.Integer.WorkTimer.data.PunchCodec
 import me.Integer.WorkTimer.data.PunchState
 import me.Integer.WorkTimer.data.WorkSegment
 import me.Integer.WorkTimer.data.WorkTimeCalculator
+import me.Integer.WorkTimer.util.DurationFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -46,6 +49,11 @@ class ExampleUnitTest {
     @Test
     fun dailyGoalIsSevenAndAHalfHours() {
         assertEquals(27_000_000L, DAILY_GOAL_MILLIS)
+    }
+
+    @Test
+    fun monthlyGoalIsFortyFiveHours() {
+        assertEquals(162_000_000L, MONTHLY_GOAL_MILLIS)
     }
 
     // ---------------------------------------------------------------- codec
@@ -312,5 +320,55 @@ class ExampleUnitTest {
         )
 
         assertTrue(summaries.isEmpty())
+    }
+
+    // ------------------------------------------------------------ month math
+
+    @Test
+    fun summaryForMonthSumsMultipleDaysAndCountsDaysWorked() {
+        val segments = WorkTimeCalculator.segmentsFrom(
+            listOf(
+                millisAt(1, 9, 0), millisAt(1, 18, 0),   // 9h
+                millisAt(2, 9, 0), millisAt(2, 15, 0)    // 6h
+            ),
+            millisAt(3, 12, 0)
+        )
+
+        val month = WorkTimeCalculator.summaryForMonth(segments, YearMonth.of(2024, 1), zone)
+
+        assertEquals(15L, hours(month.totalMillis))
+        assertEquals(30L, hours(month.remainingMillis))
+        assertEquals(2, month.daysWorked)
+        assertFalse(month.isComplete)
+        assertEquals(0L, month.overtimeMillis)
+    }
+
+    @Test
+    fun summaryForMonthSplitsShiftAcrossMonthBoundary() {
+        val jan31Night = LocalDate.of(2024, 1, 31).atTime(22, 0).atZone(zone).toInstant().toEpochMilli()
+        val feb1Morning = LocalDate.of(2024, 2, 1).atTime(1, 0).atZone(zone).toInstant().toEpochMilli()
+        val segments = listOf(WorkSegment(jan31Night, feb1Morning))
+
+        val jan = WorkTimeCalculator.summaryForMonth(segments, YearMonth.of(2024, 1), zone)
+        val feb = WorkTimeCalculator.summaryForMonth(segments, YearMonth.of(2024, 2), zone)
+
+        assertEquals(2L, hours(jan.totalMillis))
+        assertEquals(1, jan.daysWorked)
+        assertEquals(1L, hours(feb.totalMillis))
+        assertEquals(1, feb.daysWorked)
+        assertEquals(feb1Morning - jan31Night, jan.totalMillis + feb.totalMillis)
+    }
+
+    @Test
+    fun countdownAndTimerFormatSecondsWithoutOffByOneDrift() {
+        assertEquals("7:30:00", DurationFormat.formatCountdown(DAILY_GOAL_MILLIS))
+        assertEquals("7:29:59", DurationFormat.formatCountdown(DAILY_GOAL_MILLIS - 500L))
+        assertEquals("0:00:01", DurationFormat.formatCountdown(1L))
+        assertEquals("0:00:00", DurationFormat.formatCountdown(0L))
+        assertEquals("0:00:00", DurationFormat.formatTimer(500L))
+        assertEquals("0:00:01", DurationFormat.formatTimer(1_000L))
+        assertEquals("45:00:00", DurationFormat.formatTimer(MONTHLY_GOAL_MILLIS))
+        assertEquals("45h", DurationFormat.formatCompactGoal(MONTHLY_GOAL_MILLIS))
+        assertEquals("7h 30m", DurationFormat.formatCompactGoal(DAILY_GOAL_MILLIS))
     }
 }

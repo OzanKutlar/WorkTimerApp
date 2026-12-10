@@ -3,6 +3,7 @@ package me.Integer.WorkTimer.data
 import android.content.Context
 import android.content.SharedPreferences
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 /**
@@ -151,6 +152,19 @@ class WorkPunchRepository(context: Context) {
     ): WorkDaySummary {
         val segments = WorkTimeCalculator.segmentsFrom(punches(), now)
         return WorkTimeCalculator.summaryForDay(segments, date, zone, goalMillis)
+    }
+
+    /**
+     * Summary for a calendar month.
+     */
+    fun summaryForMonth(
+        yearMonth: YearMonth,
+        zone: ZoneId,
+        now: Long,
+        goalMillis: Long = MONTHLY_GOAL_MILLIS
+    ): WorkMonthSummary {
+        val segments = WorkTimeCalculator.segmentsFrom(punches(), now)
+        return WorkTimeCalculator.summaryForMonth(segments, yearMonth, zone, goalMillis)
     }
 
     /**

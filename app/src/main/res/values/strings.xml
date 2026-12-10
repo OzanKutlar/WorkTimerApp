@@ -7,6 +7,7 @@
 
     <!-- Section headers -->
     <string name="section_today">Today</string>
+    <string name="section_month">This month</string>
     <string name="section_actions">Actions</string>
     <string name="section_history">History</string>
 
@@ -24,11 +25,21 @@
     <string name="widget_tap_to_leave">Tap to leave</string>
 
     <!-- Today hero card -->
-    <string name="hero_label">Total in building</string>
-    <string name="goal_target">Goal: %1$s</string>
-    <string name="goal_remaining">%1$s to go</string>
+    <string name="today_goal_header">Daily goal · %1$s</string>
+    <string name="countdown_remaining_label">Remaining</string>
+    <string name="countdown_worked_format">%1$s worked</string>
+    <string name="countdown_overtime_format">+%1$s</string>
     <string name="goal_reached">Goal reached</string>
-    <string name="progress_description">Progress toward today\'s goal</string>
+    <string name="progress_description">Remaining time toward today\'s 7.5 hour goal</string>
+
+    <!-- Monthly goal card -->
+    <string name="month_days_one">1 day worked</string>
+    <string name="month_days_many">%1$d days worked</string>
+    <string name="month_of_goal">of %1$s</string>
+    <string name="month_remaining">%1$s remaining</string>
+    <string name="month_reached_overtime">Goal reached · +%1$s</string>
+    <string name="month_percent">%1$d%%</string>
+    <string name="month_progress_description">Progress toward monthly 45 hour goal</string>
 
     <!-- Per-session breakdown -->
     <string name="sessions_header">Sessions</string>
@@ -53,6 +64,7 @@
 
     <!-- History -->
     <string name="history_empty">No days recorded yet</string>
+    <string name="history_on_target">On target</string>
 
     <!-- Feedback -->
     <string name="snack_entered">Punched in at %1$s</string>

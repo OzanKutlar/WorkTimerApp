@@ -10,7 +10,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -24,6 +23,7 @@ import me.Integer.WorkTimer.data.PunchResult
 import me.Integer.WorkTimer.data.PunchState
 import me.Integer.WorkTimer.data.UndoResult
 import me.Integer.WorkTimer.data.WorkDaySummary
+import me.Integer.WorkTimer.data.WorkMonthSummary
 import me.Integer.WorkTimer.data.WorkPunchRepository
 import me.Integer.WorkTimer.data.WorkSegment
 import me.Integer.WorkTimer.data.WorkTimeCalculator
@@ -33,6 +33,7 @@ import me.Integer.WorkTimer.databinding.ItemSessionRowBinding
 import me.Integer.WorkTimer.util.DurationFormat
 import me.Integer.WorkTimer.widget.WorkToggleWidget
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -112,16 +113,19 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val now = System.currentTimeMillis()
         val today = LocalDate.now(zone)
+        val currentMonth = YearMonth.from(today)
         val punches = repository.punches()
         val isIn = WorkTimeCalculator.currentState(punches) == PunchState.IN
         val openStart = if (isIn) punches.lastOrNull() else null
         val segments = WorkTimeCalculator.segmentsFrom(punches, now)
         val summary = WorkTimeCalculator.summaryForDay(segments, today, zone)
+        val monthSummary = WorkTimeCalculator.summaryForMonth(segments, currentMonth, zone)
 
         bindHeaderAndStatus(today, isIn)
-        bindTotals(summary)
+        bindCountdownRing(summary)
         bindPunchButton(isIn)
         bindSessions(summary, openStart, now)
+        bindMonthlySummary(monthSummary)
         bindActionRows(punches, isIn)
 
         val historyKey = "$today|${punches.size}|${punches.lastOrNull() ?: 0L}|${summary.totalMillis / 60_000L}"
@@ -157,24 +161,84 @@ class MainActivity : AppCompatActivity() {
         return drawable ?: ColorDrawable(color)
     }
 
-    private fun bindTotals(summary: WorkDaySummary) {
-        binding.heroTotalText.text = DurationFormat.formatDuration(summary.totalMillis)
-        binding.goalText.text = getString(R.string.goal_target, DurationFormat.formatDuration(summary.goalMillis))
+    private fun bindCountdownRing(summary: WorkDaySummary) {
+        binding.heroGoalLabel.text =
+            getString(R.string.today_goal_header, DurationFormat.formatCompactGoal(summary.goalMillis))
+        binding.heroWorkedText.text =
+            getString(R.string.countdown_worked_format, DurationFormat.formatTimer(summary.totalMillis))
 
         val reached = summary.isComplete
-        binding.goalRemainingText.visibility = if (reached) View.GONE else View.VISIBLE
-        if (!reached) {
-            binding.goalRemainingText.text =
-                getString(R.string.goal_remaining, DurationFormat.formatDuration(summary.remainingMillis))
-        }
-        binding.goalMetRow.visibility = if (reached) View.VISIBLE else View.GONE
+        if (reached) {
+            val successColor = ContextCompat.getColor(this, R.color.wt_success)
+            binding.goalMetIcon.visibility = View.VISIBLE
+            binding.countdownCaptionText.setText(R.string.goal_reached)
+            binding.countdownCaptionText.setTextColor(successColor)
+            binding.heroCountdownText.text = if (summary.overtimeMillis >= 1_000L) {
+                getString(R.string.countdown_overtime_format, DurationFormat.formatTimer(summary.overtimeMillis))
+            } else {
+                DurationFormat.formatTimer(0L)
+            }
+            binding.heroCountdownText.setTextColor(successColor)
+            binding.countdownRing.setIndicatorColor(successColor)
+            binding.countdownRing.setProgressCompat(RING_STEPS, false)
+        } else {
+            val primaryColor = ContextCompat.getColor(this, R.color.wt_text_primary)
+            val secondaryColor = ContextCompat.getColor(this, R.color.wt_text_secondary)
+            val accentColor = ContextCompat.getColor(this, R.color.wt_accent)
+            binding.goalMetIcon.visibility = View.GONE
+            binding.countdownCaptionText.setText(R.string.countdown_remaining_label)
+            binding.countdownCaptionText.setTextColor(secondaryColor)
+            binding.heroCountdownText.text = DurationFormat.formatCountdown(summary.remainingMillis)
+            binding.heroCountdownText.setTextColor(primaryColor)
+            binding.countdownRing.setIndicatorColor(accentColor)
 
-        val progress = (summary.progressFraction * PROGRESS_STEPS).toInt()
+            val remainingSteps = (summary.remainingFraction * RING_STEPS).toInt()
+                .coerceIn(0, RING_STEPS)
+            binding.countdownRing.setProgressCompat(remainingSteps, false)
+        }
+    }
+
+    private fun bindMonthlySummary(monthSummary: WorkMonthSummary) {
+        binding.monthNameText.text = monthSummary.yearMonth.format(MONTH_FORMAT)
+        binding.monthDaysText.text = if (monthSummary.daysWorked == 1) {
+            getString(R.string.month_days_one)
+        } else {
+            getString(R.string.month_days_many, monthSummary.daysWorked)
+        }
+        binding.monthTotalText.text = DurationFormat.formatTimer(monthSummary.totalMillis)
+        binding.monthGoalText.text =
+            getString(R.string.month_of_goal, DurationFormat.formatCompactGoal(monthSummary.goalMillis))
+
+        val progress = (monthSummary.progressFraction * PROGRESS_STEPS).toInt()
             .coerceIn(0, PROGRESS_STEPS)
-        binding.progressTrack.setProgressCompat(progress, true)
-        binding.progressTrack.setIndicatorColor(
-            ContextCompat.getColor(this, if (reached) R.color.wt_success else R.color.wt_accent)
-        )
+        val reached = monthSummary.isComplete
+        val statusColor = ContextCompat.getColor(this, if (reached) R.color.wt_success else R.color.wt_accent)
+
+        binding.monthProgressTrack.setProgressCompat(progress, false)
+        binding.monthProgressTrack.setIndicatorColor(statusColor)
+
+        val percent = if (monthSummary.goalMillis > 0L) {
+            ((monthSummary.totalMillis * 100L) / monthSummary.goalMillis).toInt()
+        } else {
+            0
+        }
+        binding.monthPercentText.text = getString(R.string.month_percent, percent)
+        binding.monthPercentText.setTextColor(statusColor)
+
+        if (reached) {
+            binding.monthRemainingText.visibility = View.GONE
+            binding.monthGoalMetRow.visibility = View.VISIBLE
+            binding.monthGoalMetText.text = if (monthSummary.overtimeMillis >= 1_000L) {
+                getString(R.string.month_reached_overtime, DurationFormat.formatTimer(monthSummary.overtimeMillis))
+            } else {
+                getString(R.string.goal_reached)
+            }
+        } else {
+            binding.monthGoalMetRow.visibility = View.GONE
+            binding.monthRemainingText.visibility = View.VISIBLE
+            binding.monthRemainingText.text =
+                getString(R.string.month_remaining, DurationFormat.formatCountdown(monthSummary.remainingMillis))
+        }
     }
 
     private fun bindPunchButton(isIn: Boolean) {
@@ -232,7 +296,7 @@ class MainActivity : AppCompatActivity() {
         val spanMillis = (endMillis - segment.start).coerceAtLeast(0L)
 
         rowBinding.sessionRangeText.text = formatSessionRange(segment, isOpen)
-        rowBinding.sessionDurationText.text = DurationFormat.formatDuration(spanMillis)
+        rowBinding.sessionDurationText.text = DurationFormat.formatTimer(spanMillis)
         rowBinding.sessionDurationText.setTextColor(
             ContextCompat.getColor(this, if (isOpen) R.color.wt_success else R.color.wt_text_primary)
         )
@@ -307,7 +371,34 @@ class MainActivity : AppCompatActivity() {
             val isOpen = openStart != null && segment.start == openStart
             formatSessionRange(segment, isOpen)
         }
+        bindHistoryDelta(rowBinding.historyDeltaText, summary)
         return rowBinding.root
+    }
+
+    private fun bindHistoryDelta(view: TextView, summary: WorkDaySummary) {
+        val deltaMillis = summary.totalMillis - summary.goalMillis
+        val deltaMinutes = deltaMillis / 60_000L
+        when {
+            deltaMinutes > 0L -> {
+                view.text = DurationFormat.formatSignedDuration(deltaMillis)
+                view.setTextColor(ContextCompat.getColor(this, R.color.wt_success))
+            }
+
+            deltaMinutes < 0L -> {
+                view.text = DurationFormat.formatSignedDuration(deltaMillis)
+                view.setTextColor(ContextCompat.getColor(this, R.color.wt_text_secondary))
+            }
+
+            summary.isComplete -> {
+                view.setText(R.string.history_on_target)
+                view.setTextColor(ContextCompat.getColor(this, R.color.wt_success))
+            }
+
+            else -> {
+                view.text = DurationFormat.formatSignedDuration(deltaMillis)
+                view.setTextColor(ContextCompat.getColor(this, R.color.wt_text_secondary))
+            }
+        }
     }
 
     private fun formatSessionRange(segment: WorkSegment, isOpen: Boolean): String {
@@ -443,10 +534,12 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val TICK_MILLIS = 1_000L
+        const val RING_STEPS = 27_000
         const val PROGRESS_STEPS = 1000
         const val MAX_SESSION_ROWS = 8
         const val DISABLED_ROW_ALPHA = 0.5f
 
         val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM")
+        val MONTH_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
     }
 }

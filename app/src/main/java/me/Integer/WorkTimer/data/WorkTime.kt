@@ -1,16 +1,27 @@
 package me.Integer.WorkTimer.data
 
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * Daily in-building requirement, in hours.
  *
- * Single source of truth for the goal. Change this and every surface of the app follows.
+ * Single source of truth for the daily goal. Change this and every surface of the app follows.
  */
 const val DAILY_GOAL_HOURS: Double = 7.5
 
 /** [DAILY_GOAL_HOURS] expressed in milliseconds. Derivable at compile time, so a `const`. */
 const val DAILY_GOAL_MILLIS: Long = (DAILY_GOAL_HOURS * 60.0 * 60.0 * 1000.0).toLong()
+
+/**
+ * Monthly in-building requirement, in hours.
+ *
+ * Single source of truth for the monthly target across longer and shorter days.
+ */
+const val MONTHLY_GOAL_HOURS: Double = 45.0
+
+/** [MONTHLY_GOAL_HOURS] expressed in milliseconds. */
+const val MONTHLY_GOAL_MILLIS: Long = (MONTHLY_GOAL_HOURS * 60.0 * 60.0 * 1000.0).toLong()
 
 /**
  * Whether the user is currently inside the building.
@@ -58,11 +69,55 @@ data class WorkDaySummary(
     val remainingMillis: Long
         get() = (goalMillis - totalMillis).coerceAtLeast(0L)
 
+    /** Millis worked beyond [goalMillis]. Never negative. */
+    val overtimeMillis: Long
+        get() = (totalMillis - goalMillis).coerceAtLeast(0L)
+
     /**
      * Progress toward the goal in `[0f, 1f]`, for drawing a progress bar.
      *
      * Returns `0f` when the goal is misconfigured to zero so we never divide by zero.
      */
+    val progressFraction: Float
+        get() {
+            if (goalMillis <= 0L) return 0f
+            return (totalMillis.toFloat() / goalMillis.toFloat()).coerceIn(0f, 1f)
+        }
+
+    /**
+     * Fraction of the goal still remaining in `[0f, 1f]`, for a countdown ring.
+     *
+     * Starts at `1f` with zero time worked and shrinks to `0f` once the goal is reached.
+     */
+    val remainingFraction: Float
+        get() {
+            if (goalMillis <= 0L) return 0f
+            return (remainingMillis.toFloat() / goalMillis.toFloat()).coerceIn(0f, 1f)
+        }
+}
+
+/**
+ * Aggregated progress across one calendar month against [MONTHLY_GOAL_MILLIS].
+ */
+data class WorkMonthSummary(
+    val yearMonth: YearMonth,
+    val totalMillis: Long,
+    val goalMillis: Long,
+    val daysWorked: Int
+) {
+    /** True once the month's clipped total reaches the monthly goal. */
+    val isComplete: Boolean
+        get() = goalMillis > 0L && totalMillis >= goalMillis
+
+    /** Millis still needed to reach the monthly goal. Never negative. */
+    val remainingMillis: Long
+        get() = (goalMillis - totalMillis).coerceAtLeast(0L)
+
+    /** Millis worked beyond the monthly goal. Never negative. */
+    val overtimeMillis: Long
+        get() = (totalMillis - goalMillis).coerceAtLeast(0L)
+
+    /** Progress toward the monthly goal in `[0f, 1f]`. */
     val progressFraction: Float
         get() {
             if (goalMillis <= 0L) return 0f
