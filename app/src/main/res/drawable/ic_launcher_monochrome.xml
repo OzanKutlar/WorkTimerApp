@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Top stopwatch crown / punch button -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,26h12c1.2,0 2.2,1 2.2,2.2v0.4c0,1.2 -1,2.2 -2.2,2.2h-3.5v4.2h-5v-4.2h-3.5c-1.2,0 -2.2,-1 -2.2,-2.2v-0.4c0,-1.2 1,-2.2 2.2,-2.2z" />
+
+    <!-- Timer circular ring with bottom-right cutout for the status badge -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M58.5,76.5A21,21 0,1 1,74.5 60.5"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- Timer hands & center pivot -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,44.5L54,56L62.2,60.8"
+        android:strokeWidth="3.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,53A3,3 0,1 1,54 59A3,3 0,1 1,54 53z" />
+
+    <!-- Status check badge in lower-right -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M70,63.5A7.5,7.5 0,1 1,70 78.5A7.5,7.5 0,1 1,70 63.5z"
+        android:strokeWidth="2.4"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M66.8,71.1L69.1,73.4L73.6,68.9"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
