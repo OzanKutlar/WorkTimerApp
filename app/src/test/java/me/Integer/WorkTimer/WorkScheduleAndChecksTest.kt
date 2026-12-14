@@ -299,15 +299,15 @@ class WorkScheduleAndChecksTest {
 
     @Test
     fun widgetSizeTierSelectsAllNineWidthAndHeightBuckets() {
-        assertEquals(WidgetSizeTier.COMPACT_1X1, WidgetSnapshot.selectTier(60, 60))
-        assertEquals(WidgetSizeTier.TALL_NARROW_1X2, WidgetSnapshot.selectTier(60, 130))
-        assertEquals(WidgetSizeTier.STANDARD_2X1, WidgetSnapshot.selectTier(130, 60))
-        assertEquals(WidgetSizeTier.WIDE_3X1, WidgetSnapshot.selectTier(210, 60))
-        assertEquals(WidgetSizeTier.MEDIUM_2X2, WidgetSnapshot.selectTier(140, 130))
-        assertEquals(WidgetSizeTier.MEDIUM_TALL_2X3, WidgetSnapshot.selectTier(140, 200))
-        assertEquals(WidgetSizeTier.LARGE_3X2, WidgetSnapshot.selectTier(220, 130))
-        assertEquals(WidgetSizeTier.XLARGE_3X3, WidgetSnapshot.selectTier(220, 200))
-        assertEquals(WidgetSizeTier.FULL_3X4, WidgetSnapshot.selectTier(220, 280))
+        assertEquals(WidgetSizeTier.COMPACT_1X1, WidgetSnapshot.selectTier(60, 110))
+        assertEquals(WidgetSizeTier.TALL_NARROW_1X2, WidgetSnapshot.selectTier(60, 150))
+        assertEquals(WidgetSizeTier.STANDARD_2X1, WidgetSnapshot.selectTier(130, 110))
+        assertEquals(WidgetSizeTier.WIDE_3X1, WidgetSnapshot.selectTier(210, 110))
+        assertEquals(WidgetSizeTier.MEDIUM_2X2, WidgetSnapshot.selectTier(140, 150))
+        assertEquals(WidgetSizeTier.MEDIUM_TALL_2X3, WidgetSnapshot.selectTier(140, 240))
+        assertEquals(WidgetSizeTier.LARGE_3X2, WidgetSnapshot.selectTier(220, 150))
+        assertEquals(WidgetSizeTier.XLARGE_3X3, WidgetSnapshot.selectTier(220, 240))
+        assertEquals(WidgetSizeTier.FULL_3X4, WidgetSnapshot.selectTier(220, 340))
     }
 
     @Test

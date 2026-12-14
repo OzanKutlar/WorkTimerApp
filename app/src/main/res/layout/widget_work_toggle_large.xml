@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tier 7: Minimalist 3x2 / 4x2 floating card with clean header + spacious 7-day orb row. Whole card toggles In/Out. -->
+<!-- Tier 7: Minimalist 2x3 / 2x4 floating card with clean header + 26dp M-S letter-inside-orb strip. Whole card toggles In/Out. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
@@ -74,7 +74,7 @@
             android:textColor="@color/wt_text_secondary"
             android:textSize="13sp" />
 
-        <!-- Spacious 7-day Mon..Sun orb strip -->
+        <!-- Spacious 7-day letter-inside-orb strip (26dp circles) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -82,39 +82,26 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="M" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/widgetDayOrb0" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" android:src="@drawable/bg_widget_orb_empty" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+                <TextView android:id="@+id/widgetDayOrb0" android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/bg_widget_orb_empty" android:gravity="center" android:text="M" android:textColor="@color/wt_text_primary" android:textSize="12sp" android:textStyle="bold" />
             </LinearLayout>
-
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/widgetDayOrb1" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" android:src="@drawable/bg_widget_orb_empty" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+                <TextView android:id="@+id/widgetDayOrb1" android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/bg_widget_orb_empty" android:gravity="center" android:text="T" android:textColor="@color/wt_text_primary" android:textSize="12sp" android:textStyle="bold" />
             </LinearLayout>
-
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="W" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/widgetDayOrb2" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" android:src="@drawable/bg_widget_orb_empty" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+                <TextView android:id="@+id/widgetDayOrb2" android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/bg_widget_orb_empty" android:gravity="center" android:text="W" android:textColor="@color/wt_text_primary" android:textSize="12sp" android:textStyle="bold" />
             </LinearLayout>
-
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/widgetDayOrb3" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" android:src="@drawable/bg_widget_orb_empty" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+                <TextView android:id="@+id/widgetDayOrb3" android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/bg_widget_orb_empty" android:gravity="center" android:text="T" android:textColor="@color/wt_text_primary" android:textSize="12sp" android:textStyle="bold" />
             </LinearLayout>
-
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="F" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/widgetDayOrb4" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" android:src="@drawable/bg_widget_orb_empty" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+                <TextView android:id="@+id/widgetDayOrb4" android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/bg_widget_orb_empty" android:gravity="center" android:text="F" android:textColor="@color/wt_text_primary" android:textSize="12sp" android:textStyle="bold" />
             </LinearLayout>
-
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/widgetDayOrb5" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" android:src="@drawable/bg_widget_orb_empty" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+                <TextView android:id="@+id/widgetDayOrb5" android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/bg_widget_orb_empty" android:gravity="center" android:text="S" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
             </LinearLayout>
-
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/widgetDayOrb6" android:layout_width="16dp" android:layout_height="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" android:src="@drawable/bg_widget_orb_empty" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+                <TextView android:id="@+id/widgetDayOrb6" android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/bg_widget_orb_empty" android:gravity="center" android:text="S" android:textColor="@color/wt_text_secondary" android:textSize="12sp" android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

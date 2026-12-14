@@ -68,9 +68,9 @@ data class WidgetSnapshot(
         const val COL3_W_DP: Float = 180f
 
         const val ROW1_H_DP: Float = 40f
-        const val ROW2_H_DP: Float = 105f
-        const val ROW3_H_DP: Float = 175f
-        const val ROW4_H_DP: Float = 250f
+        const val ROW2_H_DP: Float = 135f
+        const val ROW3_H_DP: Float = 225f
+        const val ROW4_H_DP: Float = 320f
 
         /**
          * Selects the appropriate [WidgetSizeTier] for legacy options-based sizing (API 30) and

@@ -247,16 +247,8 @@ class WorkToggleWidget : AppWidgetProvider() {
                     R.id.widgetStatusText,
                     context.getString(if (snapshot.isIn) R.string.widget_at_work else R.string.widget_out_of_work)
                 )
-                bindTapHint(context, this, snapshot.isIn)
                 bindTimerPair(this, snapshot, primaryFallbackTimer(context, snapshot))
-                setTextViewText(
-                    R.id.widgetOfficeRatioText,
-                    context.getString(
-                        R.string.widget_office_days_short,
-                        snapshot.monthSummary.officeDaysCompleted,
-                        snapshot.monthSummary.officeDaysGoal
-                    )
-                )
+                bindWeekOrbStrip(context, this, snapshot)
                 setOnClickPendingIntent(R.id.widgetRoot, togglePunchIntent(context, appWidgetId))
             }
         }
@@ -330,7 +322,7 @@ class WorkToggleWidget : AppWidgetProvider() {
                         hint
                     )
                 )
-                bindWeekOrbStrip(this, snapshot)
+                bindWeekOrbStrip(context, this, snapshot)
                 setOnClickPendingIntent(R.id.widgetRoot, togglePunchIntent(context, appWidgetId))
             }
         }
@@ -354,7 +346,7 @@ class WorkToggleWidget : AppWidgetProvider() {
                         DurationFormat.formatCompactGoal(snapshot.monthSummary.goalMillis)
                     )
                 )
-                bindWeekOrbStrip(this, snapshot)
+                bindWeekOrbStrip(context, this, snapshot)
                 setOnClickPendingIntent(R.id.widgetRoot, togglePunchIntent(context, appWidgetId))
             }
         }
@@ -394,21 +386,19 @@ class WorkToggleWidget : AppWidgetProvider() {
             )
         }
 
-        private fun bindWeekOrbStrip(views: RemoteViews, snapshot: WidgetSnapshot) {
+        private fun bindWeekOrbStrip(context: Context, views: RemoteViews, snapshot: WidgetSnapshot) {
             val count = minOf(snapshot.currentWeek.size, DAY_ORB_IDS.size)
             var i = 0
             while (i < count) {
                 val day = snapshot.currentWeek[i]
-                views.setImageViewResource(DAY_ORB_IDS[i], orbDrawableFor(day.status, day.isToday))
+                val orbId = DAY_ORB_IDS[i]
+                views.setInt(orbId, "setBackgroundResource", orbDrawableFor(day.status, day.isToday))
+                views.setTextColor(orbId, orbTextColorFor(context, day.status))
                 i++
             }
         }
 
         private fun bindFullMonthCalendar(context: Context, views: RemoteViews, snapshot: WidgetSnapshot) {
-            val onSolid = ContextCompat.getColor(context, R.color.wt_accent_on)
-            val textPrimary = ContextCompat.getColor(context, R.color.wt_text_primary)
-            val textSecondary = ContextCompat.getColor(context, R.color.wt_text_secondary)
-
             var row = 0
             while (row < CAL_ROW_IDS.size) {
                 val visible = row < snapshot.monthWeekRows
@@ -428,19 +418,22 @@ class WorkToggleWidget : AppWidgetProvider() {
                     views.setViewVisibility(cellId, View.VISIBLE)
                     views.setTextViewText(cellId, day.date.dayOfMonth.toString())
                     views.setInt(cellId, "setBackgroundResource", orbDrawableFor(day.status, day.isToday))
-                    val color = when (day.status) {
-                        DayVisualStatus.OFFICE_COMPLETE,
-                        DayVisualStatus.OFFICE_HIGH,
-                        DayVisualStatus.REMOTE -> onSolid
-                        DayVisualStatus.WEEKEND -> textSecondary
-                        else -> textPrimary
-                    }
-                    views.setTextColor(cellId, color)
+                    views.setTextColor(cellId, orbTextColorFor(context, day.status))
                 } else {
                     views.setViewVisibility(cellId, View.INVISIBLE)
                     views.setTextViewText(cellId, "")
                 }
                 slot++
+            }
+        }
+
+        private fun orbTextColorFor(context: Context, status: DayVisualStatus): Int {
+            return when (status) {
+                DayVisualStatus.OFFICE_COMPLETE,
+                DayVisualStatus.OFFICE_HIGH,
+                DayVisualStatus.REMOTE -> ContextCompat.getColor(context, R.color.wt_accent_on)
+                DayVisualStatus.WEEKEND -> ContextCompat.getColor(context, R.color.wt_text_secondary)
+                else -> ContextCompat.getColor(context, R.color.wt_text_primary)
             }
         }
 
