@@ -169,22 +169,14 @@
 
     <!-- Home screen widget -->
     <string name="widget_label">Work status</string>
-    <string name="widget_description">Adaptive work timer, weekly checks, and quick punch controls</string>
-    <string name="widget_btn_arrive">Arrive</string>
-    <string name="widget_btn_leave">Leave</string>
-    <string name="widget_btn_in_short">In</string>
-    <string name="widget_btn_out_short">Out</string>
-    <string name="widget_btn_remote_short">Rem</string>
-    <string name="widget_today_of_goal">of %1$s today</string>
-    <string name="widget_month_office_remote">%1$d/%2$d office · %3$d remote</string>
-    <string name="widget_hours_ratio">%1$s / %2$s</string>
-    <string name="widget_next_office_short">Next office: %1$s</string>
+    <string name="widget_description">Minimalist One UI work timer widget that adapts across sizes</string>
     <string name="widget_office_ratio_short">%1$d/%2$d</string>
-    <string name="widget_today_worked_tap">%1$s today · Tap</string>
-    <string name="widget_remote_logged">Remote day · Tap to arrive</string>
-    <string name="widget_wide_subtitle">%1$d/%2$d office · %3$s</string>
-    <string name="widget_month_compact_summary">%1$d/%2$d office · %3$s goal</string>
+    <string name="widget_office_days_short">%1$d/%2$d office</string>
+    <string name="widget_office_days_long">%1$d / %2$d office days</string>
+    <string name="widget_today_worked">%1$s today</string>
+    <string name="widget_remote_logged">Remote day</string>
+    <string name="widget_sub_with_hint">%1$d/%2$d office · %3$s</string>
+    <string name="widget_tap_header_toggle">%1$d/%2$d office · Tap here to toggle</string>
+    <string name="widget_hours_ratio">%1$s / %2$s</string>
     <string name="widget_large_month_summary">%1$d/%2$d office · %3$s / %4$s</string>
-    <string name="widget_sched_office">Office day</string>
-    <string name="widget_sched_remote">Remote day</string>
 </resources>

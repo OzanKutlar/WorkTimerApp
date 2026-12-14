@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tier 6: Medium tall 2x3 / 2x4 card with big live timer, Today & Monthly bars, next office day, and stacked buttons. -->
+<!-- Tier 6: Airy centered 2x3 / 2x4 vertical floating card. Whole card toggles In/Out. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
@@ -11,153 +11,88 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/bg_widget_card_out"
+        android:gravity="center"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="18dp">
 
         <LinearLayout
-            android:id="@+id/widgetInfoArea"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="vertical">
+            android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/widgetStatusDot"
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/bg_widget_dot_out" />
-
-                <TextView
-                    android:id="@+id/widgetStatusText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="7dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/widget_out_of_work"
-                    android:textColor="@color/wt_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+            <ImageView
+                android:id="@+id/widgetStatusDot"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/bg_widget_dot_out" />
 
             <TextView
-                android:id="@+id/widgetScheduleText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/wt_accent"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Chronometer
-                android:id="@+id/widgetChronometer"
+                android:id="@+id/widgetStatusText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="@color/wt_text_primary"
-                android:textSize="28sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/widgetStaticTimer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginStart="8dp"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:text="@string/widget_out_of_work"
                 android:textColor="@color/wt_text_primary"
-                android:textSize="28sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widgetTodayLabelText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/wt_text_secondary"
-                android:textSize="13sp" />
-
-            <ProgressBar
-                android:id="@+id/widgetProgressBar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="7dp"
-                android:layout_marginTop="4dp"
-                android:max="1000"
-                android:progress="0"
-                android:progressDrawable="@drawable/bg_widget_progress" />
-
-            <TextView
-                android:id="@+id/widgetMonthLabelText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/wt_text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <ProgressBar
-                android:id="@+id/widgetMonthProgressBar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="7dp"
-                android:layout_marginTop="4dp"
-                android:max="1000"
-                android:progress="0"
-                android:progressDrawable="@drawable/bg_widget_progress_month" />
-
-            <TextView
-                android:id="@+id/widgetNextOfficeText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/wt_text_secondary"
-                android:textSize="12sp" />
         </LinearLayout>
 
+        <Chronometer
+            android:id="@+id/widgetChronometer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/wt_success"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
-            android:id="@+id/widgetPunchBtn"
-            android:layout_width="match_parent"
-            android:layout_height="42dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_widget_btn_out"
-            android:gravity="center"
+            android:id="@+id/widgetStaticTimer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:ellipsize="end"
             android:maxLines="1"
-            android:text="@string/widget_btn_arrive"
-            android:textColor="@color/wt_accent_on"
+            android:textColor="@color/wt_text_primary"
+            android:textSize="32sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widgetMonthOfficeText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/wt_text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/widgetRemoteBtn"
-            android:layout_width="match_parent"
-            android:layout_height="38dp"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_widget_btn_remote_off"
-            android:gravity="center"
+            android:id="@+id/widgetMonthHoursText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
             android:maxLines="1"
-            android:text="@string/check_remote"
-            android:textColor="@color/wt_text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textColor="@color/wt_text_secondary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/widgetTapHintText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/widget_tap_to_arrive"
+            android:textColor="@color/wt_text_secondary"
+            android:textSize="13sp" />
     </LinearLayout>
 
 </FrameLayout>
