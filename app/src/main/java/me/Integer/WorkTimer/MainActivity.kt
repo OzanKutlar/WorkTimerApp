@@ -18,18 +18,27 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import me.Integer.WorkTimer.data.DayCheckResolver
+import me.Integer.WorkTimer.data.DayCheckType
+import me.Integer.WorkTimer.data.DayRecord
 import me.Integer.WorkTimer.data.PunchError
 import me.Integer.WorkTimer.data.PunchResult
 import me.Integer.WorkTimer.data.PunchState
+import me.Integer.WorkTimer.data.ScheduleOverride
+import me.Integer.WorkTimer.data.ScheduledDayType
 import me.Integer.WorkTimer.data.UndoResult
 import me.Integer.WorkTimer.data.WorkDaySummary
 import me.Integer.WorkTimer.data.WorkMonthSummary
 import me.Integer.WorkTimer.data.WorkPunchRepository
+import me.Integer.WorkTimer.data.WorkSchedule
 import me.Integer.WorkTimer.data.WorkSegment
 import me.Integer.WorkTimer.data.WorkTimeCalculator
 import me.Integer.WorkTimer.databinding.ActivityMainBinding
 import me.Integer.WorkTimer.databinding.ItemHistoryDayBinding
 import me.Integer.WorkTimer.databinding.ItemSessionRowBinding
+import me.Integer.WorkTimer.ui.DayDetailBottomSheet
+import me.Integer.WorkTimer.ui.ManualSessionDialog
+import me.Integer.WorkTimer.ui.MonthScheduleDialog
 import me.Integer.WorkTimer.util.DurationFormat
 import me.Integer.WorkTimer.widget.WorkToggleWidget
 import java.time.LocalDate
@@ -50,8 +59,16 @@ class MainActivity : AppCompatActivity() {
     private val zone: ZoneId
         get() = ZoneId.systemDefault()
 
+    /** Month currently focused in the GitHub-style activity grid and monthly summary. */
+    private var displayedMonth: YearMonth = YearMonth.now()
+
     /** Tracks the last rendered history snapshot so 1-second ticks avoid redundant row inflation. */
     private var lastHistoryKey: String? = null
+
+    /** Tracks the last rendered activity grid snapshot so 1-second ticks avoid unnecessary redraws. */
+    private var lastActivityKey: String? = null
+
+    private var shouldScrollGridToEnd: Boolean = true
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -75,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         lastHistoryKey = null
+        lastActivityKey = null
         render()
         startTickerIfActive()
     }
@@ -104,6 +122,30 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupActions() {
         binding.punchButton.setOnClickListener { onTogglePunch() }
+        binding.quickOfficeButton.setOnClickListener { onQuickCheckToday(DayCheckType.OFFICE) }
+        binding.quickRemoteButton.setOnClickListener { onQuickCheckToday(DayCheckType.REMOTE) }
+        binding.quickClearCheckButton.setOnClickListener { onRemoveTodayCheck() }
+
+        binding.activityPrevMonthButton.setOnClickListener {
+            displayedMonth = displayedMonth.minusMonths(1)
+            invalidateSnapshots(scrollGrid = true)
+            render()
+        }
+        binding.activityNextMonthButton.setOnClickListener {
+            displayedMonth = displayedMonth.plusMonths(1)
+            invalidateSnapshots(scrollGrid = true)
+            render()
+        }
+        binding.activityMonthText.setOnClickListener {
+            displayedMonth = YearMonth.now(zone)
+            invalidateSnapshots(scrollGrid = true)
+            render()
+        }
+        binding.editScheduleButton.setOnClickListener { openMonthScheduleDialog() }
+        binding.contributionGridView.onDateClickListener = { date -> openDayDetail(date) }
+
+        binding.manualEntryRow.setOnClickListener { openManualSessionDialog(LocalDate.now(zone).minusDays(1)) }
+        binding.editScheduleRow.setOnClickListener { openMonthScheduleDialog() }
         binding.undoRow.setOnClickListener { onUndoPunch() }
         binding.clearRow.setOnClickListener { confirmClearHistory() }
     }
@@ -113,25 +155,112 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val now = System.currentTimeMillis()
         val today = LocalDate.now(zone)
-        val currentMonth = YearMonth.from(today)
         val punches = repository.punches()
+        val dayChecks = repository.dayChecks()
+        val scheduleOverrides = repository.scheduleOverrides()
         val isIn = WorkTimeCalculator.currentState(punches) == PunchState.IN
         val openStart = if (isIn) punches.lastOrNull() else null
         val segments = WorkTimeCalculator.segmentsFrom(punches, now)
         val summary = WorkTimeCalculator.summaryForDay(segments, today, zone)
-        val monthSummary = WorkTimeCalculator.summaryForMonth(segments, currentMonth, zone)
+        val monthSummary = WorkTimeCalculator.summaryForMonth(
+            segments = segments,
+            yearMonth = displayedMonth,
+            zone = zone,
+            dayChecks = dayChecks,
+            scheduleOverrides = scheduleOverrides
+        )
 
         bindHeaderAndStatus(today, isIn)
+        bindTodayScheduleAndQuickChecks(today, dayChecks, scheduleOverrides)
         bindCountdownRing(summary)
         bindPunchButton(isIn)
         bindSessions(summary, openStart, now)
-        bindMonthlySummary(monthSummary)
-        bindActionRows(punches, isIn)
+        bindMonthlySummary(monthSummary, today, segments, dayChecks, scheduleOverrides)
+        bindActionRows(punches, dayChecks, scheduleOverrides, monthSummary, isIn)
 
-        val historyKey = "$today|${punches.size}|${punches.lastOrNull() ?: 0L}|${summary.totalMillis / 60_000L}"
-        if (historyKey != lastHistoryKey) {
-            lastHistoryKey = historyKey
-            renderHistory(segments, today, openStart)
+        val stateStamp = "$today|$displayedMonth|${punches.hashCode()}|${dayChecks.hashCode()}|${scheduleOverrides.hashCode()}|${summary.totalMillis / 60_000L}"
+        if (stateStamp != lastActivityKey) {
+            lastActivityKey = stateStamp
+            bindActivityCard(today, segments, dayChecks, scheduleOverrides, monthSummary)
+        }
+        if (stateStamp != lastHistoryKey) {
+            lastHistoryKey = stateStamp
+            renderHistory(segments, dayChecks, scheduleOverrides, today, openStart)
+        }
+    }
+
+    private fun bindTodayScheduleAndQuickChecks(
+        today: LocalDate,
+        dayChecks: Map<LocalDate, DayCheckType>,
+        overrides: Map<LocalDate, ScheduleOverride>
+    ) {
+        val scheduled = WorkSchedule.effectiveScheduleFor(today, overrides)
+        val weekNumber = WorkSchedule.weekIndexInMonth(today)
+        binding.todayScheduleBadge.text = when (scheduled) {
+            ScheduledDayType.OFFICE -> getString(R.string.today_schedule_office, weekNumber)
+            ScheduledDayType.REMOTE -> getString(R.string.today_schedule_remote, weekNumber)
+            ScheduledDayType.WEEKEND -> getString(R.string.today_schedule_weekend)
+        }
+        binding.todayScheduleBadge.setTextColor(
+            ContextCompat.getColor(
+                this,
+                when (scheduled) {
+                    ScheduledDayType.OFFICE -> R.color.wt_success
+                    ScheduledDayType.REMOTE -> R.color.wt_accent
+                    ScheduledDayType.WEEKEND -> R.color.wt_text_secondary
+                }
+            )
+        )
+
+        val manualToday = dayChecks[today]
+        val officeActive = manualToday == DayCheckType.OFFICE
+        val remoteActive = manualToday == DayCheckType.REMOTE
+        val successColor = ContextCompat.getColor(this, R.color.wt_success)
+        val accentColor = ContextCompat.getColor(this, R.color.wt_accent)
+        val pillBg = ContextCompat.getColor(this, R.color.wt_pill_bg)
+        val textPrimary = ContextCompat.getColor(this, R.color.wt_text_primary)
+        val onSolid = ContextCompat.getColor(this, R.color.wt_accent_on)
+
+        binding.quickOfficeButton.backgroundTintList = ColorStateList.valueOf(if (officeActive) successColor else pillBg)
+        binding.quickOfficeButton.setTextColor(if (officeActive) onSolid else textPrimary)
+
+        binding.quickRemoteButton.backgroundTintList = ColorStateList.valueOf(if (remoteActive) accentColor else pillBg)
+        binding.quickRemoteButton.setTextColor(if (remoteActive) onSolid else textPrimary)
+
+        binding.quickClearCheckButton.visibility = if (manualToday != null) View.VISIBLE else View.GONE
+    }
+
+    private fun bindActivityCard(
+        today: LocalDate,
+        segments: List<WorkSegment>,
+        dayChecks: Map<LocalDate, DayCheckType>,
+        scheduleOverrides: Map<LocalDate, ScheduleOverride>,
+        monthSummary: WorkMonthSummary
+    ) {
+        binding.activityMonthText.text = displayedMonth.format(MONTH_FORMAT)
+        binding.activityCountsText.text = getString(
+            R.string.activity_counts_format,
+            monthSummary.officeDaysCompleted,
+            monthSummary.officeDaysGoal,
+            monthSummary.remoteDays
+        )
+
+        val (rangeStart, rangeEnd) = binding.contributionGridView.visibleRangeFor(displayedMonth)
+        val records = DayCheckResolver.resolveRange(
+            startDate = rangeStart,
+            endDate = rangeEnd,
+            segments = segments,
+            dayChecks = dayChecks,
+            scheduleOverrides = scheduleOverrides,
+            zone = zone
+        )
+        binding.contributionGridView.submitData(displayedMonth, today, records)
+
+        if (shouldScrollGridToEnd) {
+            shouldScrollGridToEnd = false
+            binding.contributionGridScroll.post {
+                binding.contributionGridScroll.fullScroll(View.FOCUS_RIGHT)
+            }
         }
     }
 
@@ -198,16 +327,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun bindMonthlySummary(monthSummary: WorkMonthSummary) {
+    private fun bindMonthlySummary(
+        monthSummary: WorkMonthSummary,
+        today: LocalDate,
+        segments: List<WorkSegment>,
+        dayChecks: Map<LocalDate, DayCheckType>,
+        scheduleOverrides: Map<LocalDate, ScheduleOverride>
+    ) {
         binding.monthNameText.text = monthSummary.yearMonth.format(MONTH_FORMAT)
-        binding.monthDaysText.text = if (monthSummary.daysWorked == 1) {
-            getString(R.string.month_days_one)
-        } else {
-            getString(R.string.month_days_many, monthSummary.daysWorked)
-        }
+        binding.monthDaysText.text = getString(
+            R.string.month_office_days_format,
+            monthSummary.officeDaysCompleted,
+            monthSummary.officeDaysGoal,
+            monthSummary.remoteDays
+        )
         binding.monthTotalText.text = DurationFormat.formatTimer(monthSummary.totalMillis)
         binding.monthGoalText.text =
             getString(R.string.month_of_goal, DurationFormat.formatCompactGoal(monthSummary.goalMillis))
+
+        val completedOfficeDates = collectCompletedOfficeDays(monthSummary.yearMonth, segments, dayChecks)
+        val fromDate = if (monthSummary.yearMonth == YearMonth.from(today)) {
+            today
+        } else {
+            monthSummary.yearMonth.atDay(1)
+        }
+        val nextOffice = WorkSchedule.nextScheduledOfficeDay(
+            fromDate = fromDate,
+            yearMonth = monthSummary.yearMonth,
+            overrides = scheduleOverrides,
+            completedOfficeDays = completedOfficeDates
+        )
+        binding.monthNextOfficeText.text = if (nextOffice != null) {
+            getString(R.string.month_next_office_format, nextOffice.format(DATE_FORMAT))
+        } else {
+            getString(R.string.month_all_office_done)
+        }
 
         val progress = (monthSummary.progressFraction * PROGRESS_STEPS).toInt()
             .coerceIn(0, PROGRESS_STEPS)
@@ -300,6 +454,9 @@ class MainActivity : AppCompatActivity() {
         rowBinding.sessionDurationText.setTextColor(
             ContextCompat.getColor(this, if (isOpen) R.color.wt_success else R.color.wt_text_primary)
         )
+        rowBinding.sessionDeleteButton.setOnClickListener {
+            confirmDeleteSession(segment, isOpen)
+        }
         return rowBinding.root
     }
 
@@ -313,12 +470,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun bindActionRows(punches: List<Long>, isIn: Boolean) {
+    private fun bindActionRows(
+        punches: List<Long>,
+        dayChecks: Map<LocalDate, DayCheckType>,
+        scheduleOverrides: Map<LocalDate, ScheduleOverride>,
+        monthSummary: WorkMonthSummary,
+        isIn: Boolean
+    ) {
+        val hasCustomSchedule = WorkSchedule.hasCustomScheduleForMonth(displayedMonth, scheduleOverrides)
+        binding.editScheduleSubtitle.text = if (hasCustomSchedule) {
+            getString(R.string.action_edit_schedule_custom, monthSummary.officeDaysGoal)
+        } else {
+            getString(R.string.action_edit_schedule_subtitle)
+        }
+
         val hasPunches = punches.isNotEmpty()
-        val rowAlpha = if (hasPunches) 1f else DISABLED_ROW_ALPHA
+        val hasAnyData = hasPunches || dayChecks.isNotEmpty()
+        val undoAlpha = if (hasPunches) 1f else DISABLED_ROW_ALPHA
+        val clearAlpha = if (hasAnyData) 1f else DISABLED_ROW_ALPHA
 
         binding.undoRow.isEnabled = hasPunches
-        binding.undoRow.alpha = rowAlpha
+        binding.undoRow.alpha = undoAlpha
         binding.undoSubtitle.text = if (!hasPunches) {
             getString(R.string.action_undo_subtitle_empty)
         } else {
@@ -329,19 +501,27 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        binding.clearRow.isEnabled = hasPunches
-        binding.clearRow.alpha = rowAlpha
+        binding.clearRow.isEnabled = hasAnyData
+        binding.clearRow.alpha = clearAlpha
         binding.clearSubtitle.text = getString(
-            if (hasPunches) R.string.action_clear_subtitle else R.string.action_clear_subtitle_empty
+            if (hasAnyData) R.string.action_clear_subtitle else R.string.action_clear_subtitle_empty
         )
     }
 
-    private fun renderHistory(segments: List<WorkSegment>, today: LocalDate, openStart: Long?) {
+    private fun renderHistory(
+        segments: List<WorkSegment>,
+        dayChecks: Map<LocalDate, DayCheckType>,
+        scheduleOverrides: Map<LocalDate, ScheduleOverride>,
+        today: LocalDate,
+        openStart: Long?
+    ) {
         val container = binding.historyContainer
         container.removeAllViews()
 
-        val history = WorkTimeCalculator.summariesForRecentDays(
+        val history = DayCheckResolver.recentActivityDays(
             segments = segments,
+            dayChecks = dayChecks,
+            scheduleOverrides = scheduleOverrides,
             today = today,
             zone = zone,
             days = WorkTimeCalculator.MAX_HISTORY_DAYS
@@ -350,29 +530,80 @@ class MainActivity : AppCompatActivity() {
         binding.historyEmptyText.visibility = if (history.isEmpty()) View.VISIBLE else View.GONE
 
         val inflater = LayoutInflater.from(this)
-        history.forEachIndexed { index, summary ->
+        history.forEachIndexed { index, record ->
             if (index > 0) {
                 container.addView(makeDivider())
             }
-            container.addView(makeHistoryRow(inflater, summary, openStart))
+            container.addView(makeHistoryRow(inflater, record, openStart))
         }
     }
 
     private fun makeHistoryRow(
         inflater: LayoutInflater,
-        summary: WorkDaySummary,
+        record: DayRecord,
         openStart: Long?
     ): View {
         val rowBinding = ItemHistoryDayBinding.inflate(inflater, binding.historyContainer, false)
-        rowBinding.historyDateText.text = summary.date.format(DATE_FORMAT)
-        rowBinding.historyDurationText.text = DurationFormat.formatDuration(summary.totalMillis)
-        rowBinding.historyCheckIcon.visibility = if (summary.isComplete) View.VISIBLE else View.GONE
-        rowBinding.historySessionsText.text = summary.sessions.joinToString(" · ") { segment ->
-            val isOpen = openStart != null && segment.start == openStart
-            formatSessionRange(segment, isOpen)
+        val summary = record.workSummary
+        rowBinding.historyDateText.text = record.date.format(DATE_FORMAT)
+        rowBinding.root.setOnClickListener { openDayDetail(record.date) }
+
+        if (summary.totalMillis > 0L) {
+            bindHistoryTypeBadge(rowBinding.historyTypeBadge, isRemote = false)
+            rowBinding.historyDurationText.text = DurationFormat.formatDuration(summary.totalMillis)
+            rowBinding.historyCheckIcon.visibility = if (summary.isComplete) View.VISIBLE else View.GONE
+            rowBinding.historySessionsText.text = summary.sessions.joinToString(" · ") { segment ->
+                val isOpen = openStart != null && segment.start == openStart
+                formatSessionRange(segment, isOpen)
+            }
+            bindHistoryDelta(rowBinding.historyDeltaText, summary)
+        } else if (record.manualCheck == DayCheckType.REMOTE) {
+            bindHistoryTypeBadge(rowBinding.historyTypeBadge, isRemote = true)
+            rowBinding.historyDurationText.text = ""
+            rowBinding.historyCheckIcon.visibility = View.GONE
+            rowBinding.historySessionsText.setText(R.string.history_remote_label)
+            rowBinding.historyDeltaText.text = ""
+        } else {
+            bindHistoryTypeBadge(rowBinding.historyTypeBadge, isRemote = false)
+            rowBinding.historyDurationText.text = ""
+            rowBinding.historyCheckIcon.visibility = View.VISIBLE
+            rowBinding.historySessionsText.setText(R.string.history_office_check_label)
+            rowBinding.historyDeltaText.text = ""
         }
-        bindHistoryDelta(rowBinding.historyDeltaText, summary)
+
         return rowBinding.root
+    }
+
+    private fun bindHistoryTypeBadge(badge: TextView, isRemote: Boolean) {
+        badge.visibility = View.VISIBLE
+        badge.setText(if (isRemote) R.string.check_remote else R.string.check_office)
+        val fg = ContextCompat.getColor(this, if (isRemote) R.color.wt_accent else R.color.wt_success)
+        val bg = ContextCompat.getColor(this, if (isRemote) R.color.wt_accent_container else R.color.wt_success_soft)
+        badge.setTextColor(fg)
+        badge.background = makeTintedDrawable(R.drawable.bg_status_pill, bg)
+    }
+
+    private fun collectCompletedOfficeDays(
+        yearMonth: YearMonth,
+        segments: List<WorkSegment>,
+        dayChecks: Map<LocalDate, DayCheckType>
+    ): Set<LocalDate> {
+        val completed = HashSet<LocalDate>()
+        val daysInMonth = yearMonth.lengthOfMonth()
+        var day = 1
+        while (day <= daysInMonth) {
+            val date = yearMonth.atDay(day)
+            val worked = WorkTimeCalculator.totalMillisForDay(
+                segments,
+                WorkTimeCalculator.startOfDay(date, zone),
+                WorkTimeCalculator.endOfDay(date, zone)
+            ) > 0L
+            if (worked || dayChecks[date] == DayCheckType.OFFICE) {
+                completed.add(date)
+            }
+            day++
+        }
+        return completed
     }
 
     private fun bindHistoryDelta(view: TextView, summary: WorkDaySummary) {
@@ -471,8 +702,106 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
+    private fun onQuickCheckToday(type: DayCheckType) {
+        val today = LocalDate.now(zone)
+        val current = repository.dayChecks()[today]
+        val saved = if (current == type) {
+            repository.removeDayCheck(today)
+        } else {
+            repository.setDayCheck(today, type)
+        }
+
+        if (saved) {
+            clearError()
+            val msgRes = when {
+                current == type -> R.string.snack_check_removed
+                type == DayCheckType.OFFICE -> R.string.snack_marked_office
+                else -> R.string.snack_marked_remote
+            }
+            showSnackbar(getString(msgRes))
+        } else {
+            showError(getString(R.string.error_save_failed))
+        }
+        invalidateSnapshots()
+        render()
+    }
+
+    private fun onRemoveTodayCheck() {
+        val today = LocalDate.now(zone)
+        if (repository.removeDayCheck(today)) {
+            clearError()
+            showSnackbar(getString(R.string.snack_check_removed))
+        } else {
+            showError(getString(R.string.error_save_failed))
+        }
+        invalidateSnapshots()
+        render()
+    }
+
+    private fun confirmDeleteSession(segment: WorkSegment, isOpen: Boolean) {
+        val range = formatSessionRange(segment, isOpen)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_delete_session_title)
+            .setMessage(getString(R.string.dialog_delete_session_message, range))
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_delete_confirm) { _, _ ->
+                val removed = repository.removeSession(segment.start, if (isOpen) null else segment.end)
+                if (removed) {
+                    clearError()
+                    showSnackbar(getString(R.string.snack_session_removed))
+                    WorkToggleWidget.refreshAll(this)
+                } else {
+                    showError(getString(R.string.error_save_failed))
+                }
+                invalidateSnapshots()
+                startTickerIfActive()
+                render()
+            }
+            .show()
+    }
+
+    private fun openDayDetail(date: LocalDate) {
+        DayDetailBottomSheet.show(this, repository, date, zone) { feedback ->
+            if (!feedback.isNullOrBlank()) {
+                showSnackbar(feedback)
+            }
+            WorkToggleWidget.refreshAll(this)
+            invalidateSnapshots()
+            startTickerIfActive()
+            render()
+        }
+    }
+
+    private fun openManualSessionDialog(initialDate: LocalDate) {
+        ManualSessionDialog.showAdd(this, repository, zone, initialDate) { feedback ->
+            clearError()
+            showSnackbar(feedback)
+            WorkToggleWidget.refreshAll(this)
+            invalidateSnapshots()
+            startTickerIfActive()
+            render()
+        }
+    }
+
+    private fun openMonthScheduleDialog() {
+        MonthScheduleDialog.show(this, repository, displayedMonth) { feedback ->
+            clearError()
+            showSnackbar(feedback)
+            invalidateSnapshots()
+            render()
+        }
+    }
+
+    private fun invalidateSnapshots(scrollGrid: Boolean = false) {
+        lastHistoryKey = null
+        lastActivityKey = null
+        if (scrollGrid) {
+            shouldScrollGridToEnd = true
+        }
+    }
+
     private fun confirmClearHistory() {
-        if (repository.punches().isEmpty()) return
+        if (repository.punches().isEmpty() && repository.dayChecks().isEmpty()) return
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.dialog_clear_title)
             .setMessage(R.string.dialog_clear_message)
@@ -492,6 +821,7 @@ class MainActivity : AppCompatActivity() {
             showError(getString(R.string.error_save_failed))
         }
 
+        invalidateSnapshots()
         startTickerIfActive()
         render()
     }

@@ -2,6 +2,7 @@ package me.Integer.WorkTimer.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -25,6 +26,26 @@ enum class PunchError {
 sealed interface PunchResult {
     data class Success(val state: PunchState, val timestamp: Long) : PunchResult
     data class Failure(val error: PunchError) : PunchResult
+}
+
+/**
+ * Why a manual past entry/exit session could not be saved.
+ */
+enum class ManualSessionError {
+    INVALID_RANGE,
+    IN_FUTURE,
+    OVERLAPS_EXISTING,
+    NOT_FOUND,
+    LIST_FULL,
+    SAVE_FAILED
+}
+
+/**
+ * Outcome of adding or updating a manual session.
+ */
+sealed interface ManualSessionResult {
+    object Success : ManualSessionResult
+    data class Failure(val error: ManualSessionError) : ManualSessionResult
 }
 
 /**
@@ -133,11 +154,152 @@ class WorkPunchRepository(context: Context) {
     }
 
     /**
-     * Erases the entire punch list.
+     * Adds a validated closed session `[startMillis, endMillis]` for a past or earlier-today stay.
+     *
+     * Also clears any conflicting `REMOTE` check on the session's start date.
+     */
+    fun addManualSession(
+        startMillis: Long,
+        endMillis: Long,
+        now: Long,
+        zone: ZoneId
+    ): ManualSessionResult {
+        val existing = punches()
+        val edit = WorkTimeCalculator.insertManualSession(existing, startMillis, endMillis, now)
+        if (edit is ManualPunchEdit.Invalid) {
+            return ManualSessionResult.Failure(edit.error)
+        }
+
+        val updatedPunches = (edit as ManualPunchEdit.Valid).punches
+        val checks = dayChecks().toMutableMap()
+        val startDate = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate()
+        if (checks[startDate] == DayCheckType.REMOTE) {
+            checks.remove(startDate)
+        }
+
+        val saved = runCatching {
+            prefs.edit()
+                .putString(KEY_PUNCHES, PunchCodec.encode(updatedPunches))
+                .putString(KEY_DAY_CHECKS, DayCheckCodec.encodeChecks(checks))
+                .commit()
+        }.getOrDefault(false)
+
+        return if (saved) ManualSessionResult.Success else ManualSessionResult.Failure(ManualSessionError.SAVE_FAILED)
+    }
+
+    /**
+     * Updates an existing closed session `(oldStart, oldEnd)` to `(newStart, newEnd)`.
+     */
+    fun updateManualSession(
+        oldStart: Long,
+        oldEnd: Long,
+        newStart: Long,
+        newEnd: Long,
+        now: Long,
+        zone: ZoneId
+    ): ManualSessionResult {
+        val existing = punches()
+        val edit = WorkTimeCalculator.updateSession(existing, oldStart, oldEnd, newStart, newEnd, now)
+        if (edit is ManualPunchEdit.Invalid) {
+            return ManualSessionResult.Failure(edit.error)
+        }
+
+        val updatedPunches = (edit as ManualPunchEdit.Valid).punches
+        val checks = dayChecks().toMutableMap()
+        val newStartDate = Instant.ofEpochMilli(newStart).atZone(zone).toLocalDate()
+        if (checks[newStartDate] == DayCheckType.REMOTE) {
+            checks.remove(newStartDate)
+        }
+
+        val saved = runCatching {
+            prefs.edit()
+                .putString(KEY_PUNCHES, PunchCodec.encode(updatedPunches))
+                .putString(KEY_DAY_CHECKS, DayCheckCodec.encodeChecks(checks))
+                .commit()
+        }.getOrDefault(false)
+
+        return if (saved) ManualSessionResult.Success else ManualSessionResult.Failure(ManualSessionError.SAVE_FAILED)
+    }
+
+    /**
+     * Removes a single closed session `(startMillis, endMillis)` or, when [endMillis] is `null`,
+     * removes the trailing open punch-in matching [startMillis].
+     */
+    fun removeSession(startMillis: Long, endMillis: Long?): Boolean {
+        val updated = WorkTimeCalculator.removeSession(punches(), startMillis, endMillis) ?: return false
+        return runCatching {
+            prefs.edit().putString(KEY_PUNCHES, PunchCodec.encode(updated)).commit()
+        }.getOrDefault(false)
+    }
+
+    /**
+     * All manually recorded Office/Remote day checks.
+     */
+    fun dayChecks(): Map<LocalDate, DayCheckType> {
+        return DayCheckCodec.decodeChecks(prefs.getString(KEY_DAY_CHECKS, null))
+    }
+
+    /**
+     * Sets a manual [DayCheckType] (`OFFICE` or `REMOTE`) for [date].
+     */
+    fun setDayCheck(date: LocalDate, type: DayCheckType): Boolean {
+        val updated = dayChecks().toMutableMap()
+        updated[date] = type
+        return runCatching {
+            prefs.edit().putString(KEY_DAY_CHECKS, DayCheckCodec.encodeChecks(updated)).commit()
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Removes any manual check on [date].
+     */
+    fun removeDayCheck(date: LocalDate): Boolean {
+        val updated = dayChecks().toMutableMap()
+        if (updated.remove(date) == null) return true
+        return runCatching {
+            prefs.edit().putString(KEY_DAY_CHECKS, DayCheckCodec.encodeChecks(updated)).commit()
+        }.getOrDefault(false)
+    }
+
+    /**
+     * All user schedule overrides across months.
+     */
+    fun scheduleOverrides(): Map<LocalDate, ScheduleOverride> {
+        return DayCheckCodec.decodeOverrides(prefs.getString(KEY_SCHEDULE_OVERRIDES, null))
+    }
+
+    /**
+     * Toggles whether [date] is scheduled as an in-office day in its month.
+     */
+    fun toggleScheduledOfficeDay(date: LocalDate): Boolean {
+        val yearMonth = YearMonth.from(date)
+        val current = scheduleOverrides()
+        val effective = WorkSchedule.effectiveOfficeDaysForMonth(yearMonth, current).toMutableSet()
+        if (!effective.remove(date)) {
+            effective.add(date)
+        }
+        return setMonthOfficeDays(yearMonth, effective)
+    }
+
+    /**
+     * Replaces the scheduled office days for [yearMonth] with [desiredOfficeDays].
+     */
+    fun setMonthOfficeDays(yearMonth: YearMonth, desiredOfficeDays: Set<LocalDate>): Boolean {
+        val updated = WorkSchedule.applyMonthOfficeDays(scheduleOverrides(), yearMonth, desiredOfficeDays)
+        return runCatching {
+            prefs.edit().putString(KEY_SCHEDULE_OVERRIDES, DayCheckCodec.encodeOverrides(updated)).commit()
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Erases all recorded punches and daily checks.
      */
     fun clearAll(): Boolean {
         return runCatching {
-            prefs.edit().remove(KEY_PUNCHES).commit()
+            prefs.edit()
+                .remove(KEY_PUNCHES)
+                .remove(KEY_DAY_CHECKS)
+                .commit()
         }.getOrDefault(false)
     }
 
@@ -155,16 +317,23 @@ class WorkPunchRepository(context: Context) {
     }
 
     /**
-     * Summary for a calendar month.
+     * Summary for a calendar month, incorporating manual checks and schedule overrides.
      */
     fun summaryForMonth(
         yearMonth: YearMonth,
         zone: ZoneId,
         now: Long,
-        goalMillis: Long = MONTHLY_GOAL_MILLIS
+        goalMillis: Long? = null
     ): WorkMonthSummary {
         val segments = WorkTimeCalculator.segmentsFrom(punches(), now)
-        return WorkTimeCalculator.summaryForMonth(segments, yearMonth, zone, goalMillis)
+        return WorkTimeCalculator.summaryForMonth(
+            segments = segments,
+            yearMonth = yearMonth,
+            zone = zone,
+            goalMillis = goalMillis,
+            dayChecks = dayChecks(),
+            scheduleOverrides = scheduleOverrides()
+        )
     }
 
     /**
@@ -185,5 +354,7 @@ class WorkPunchRepository(context: Context) {
     private companion object {
         const val PREFS_NAME = "work_timer_punches"
         const val KEY_PUNCHES = "punch_list"
+        const val KEY_DAY_CHECKS = "day_checks"
+        const val KEY_SCHEDULE_OVERRIDES = "schedule_overrides"
     }
 }

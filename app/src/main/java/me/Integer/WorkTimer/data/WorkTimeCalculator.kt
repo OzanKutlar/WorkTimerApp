@@ -144,24 +144,41 @@ object WorkTimeCalculator {
     /**
      * Builds the [WorkMonthSummary] for [yearMonth], clipping every segment to the month's
      * half-open `[start, end)` bounds so overnight month-end shifts split cleanly.
+     *
+     * When [scheduleOverrides] adjust the month's scheduled office days and [goalMillis] is omitted,
+     * the monthly hour target scales as `scheduledOfficeDays * DAILY_GOAL_MILLIS` (45h by default).
      */
     fun summaryForMonth(
         segments: List<WorkSegment>,
         yearMonth: YearMonth,
         zone: ZoneId,
-        goalMillis: Long = MONTHLY_GOAL_MILLIS
+        goalMillis: Long? = null,
+        dayChecks: Map<LocalDate, DayCheckType> = emptyMap(),
+        scheduleOverrides: Map<LocalDate, ScheduleOverride> = emptyMap()
     ): WorkMonthSummary {
         val monthStart = startOfMonth(yearMonth, zone)
         val monthEnd = endOfMonth(yearMonth, zone)
         val total = totalMillisForDay(segments, monthStart, monthEnd)
 
+        val scheduledOfficeDays = WorkSchedule.effectiveOfficeDaysForMonth(yearMonth, scheduleOverrides)
+        val effectiveGoalMillis = goalMillis ?: (scheduledOfficeDays.size.toLong() * DAILY_GOAL_MILLIS)
+
         val daysInMonth = yearMonth.lengthOfMonth()
-        var daysWorked = 0
+        var timedDaysWorked = 0
+        var officeDaysCompleted = 0
+        var remoteDays = 0
         var day = 1
         while (day <= daysInMonth) {
             val date = yearMonth.atDay(day)
-            if (totalMillisForDay(segments, startOfDay(date, zone), endOfDay(date, zone)) > 0L) {
-                daysWorked++
+            val hasTimedWork = totalMillisForDay(segments, startOfDay(date, zone), endOfDay(date, zone)) > 0L
+            val manualCheck = dayChecks[date]
+            if (hasTimedWork) {
+                timedDaysWorked++
+                officeDaysCompleted++
+            } else if (manualCheck == DayCheckType.OFFICE) {
+                officeDaysCompleted++
+            } else if (manualCheck == DayCheckType.REMOTE) {
+                remoteDays++
             }
             day++
         }
@@ -169,9 +186,126 @@ object WorkTimeCalculator {
         return WorkMonthSummary(
             yearMonth = yearMonth,
             totalMillis = total,
-            goalMillis = goalMillis,
-            daysWorked = daysWorked
+            goalMillis = effectiveGoalMillis,
+            daysWorked = timedDaysWorked,
+            officeDaysCompleted = officeDaysCompleted,
+            officeDaysGoal = scheduledOfficeDays.size,
+            remoteDays = remoteDays
         )
+    }
+
+    /**
+     * Validates and inserts a closed manual session `[startMillis, endMillis]` into [punches]
+     * without disturbing the alternating `[in, out, in, out, ...]` invariant.
+     */
+    fun insertManualSession(
+        punches: List<Long>,
+        startMillis: Long,
+        endMillis: Long,
+        now: Long,
+        maxPunches: Int = PunchCodec.MAX_PUNCHES
+    ): ManualPunchEdit {
+        if (startMillis <= 0L || endMillis <= startMillis) {
+            return ManualPunchEdit.Invalid(ManualSessionError.INVALID_RANGE)
+        }
+        if (endMillis > now) {
+            return ManualPunchEdit.Invalid(ManualSessionError.IN_FUTURE)
+        }
+        if (punches.size + 2 > maxPunches) {
+            return ManualPunchEdit.Invalid(ManualSessionError.LIST_FULL)
+        }
+        if (overlapsExisting(punches, startMillis, endMillis)) {
+            return ManualPunchEdit.Invalid(ManualSessionError.OVERLAPS_EXISTING)
+        }
+
+        val insertAt = findPairInsertionIndex(punches, endMillis)
+        val updated = ArrayList<Long>(punches.size + 2)
+        updated.addAll(punches.subList(0, insertAt))
+        updated.add(startMillis)
+        updated.add(endMillis)
+        updated.addAll(punches.subList(insertAt, punches.size))
+        return ManualPunchEdit.Valid(updated)
+    }
+
+    /**
+     * Removes a single closed session `(startMillis, endMillis)` or, when [endMillis] is `null`,
+     * removes the trailing open punch-in matching [startMillis].
+     *
+     * Returns `null` when no matching session exists so callers never silently no-op.
+     */
+    fun removeSession(
+        punches: List<Long>,
+        startMillis: Long,
+        endMillis: Long?
+    ): List<Long>? {
+        if (punches.isEmpty()) return null
+
+        if (endMillis == null) {
+            return if (punches.size % 2 == 1 && punches.last() == startMillis) {
+                punches.dropLast(1)
+            } else {
+                null
+            }
+        }
+
+        var index = 0
+        while (index + 1 < punches.size) {
+            if (punches[index] == startMillis && punches[index + 1] == endMillis) {
+                val updated = ArrayList<Long>(punches.size - 2)
+                updated.addAll(punches.subList(0, index))
+                updated.addAll(punches.subList(index + 2, punches.size))
+                return updated
+            }
+            index += 2
+        }
+        return null
+    }
+
+    /**
+     * Atomically replaces an existing closed session `(oldStart, oldEnd)` with `(newStart, newEnd)`.
+     */
+    fun updateSession(
+        punches: List<Long>,
+        oldStart: Long,
+        oldEnd: Long,
+        newStart: Long,
+        newEnd: Long,
+        now: Long,
+        maxPunches: Int = PunchCodec.MAX_PUNCHES
+    ): ManualPunchEdit {
+        val withoutOld = removeSession(punches, oldStart, oldEnd)
+            ?: return ManualPunchEdit.Invalid(ManualSessionError.NOT_FOUND)
+        return insertManualSession(withoutOld, newStart, newEnd, now, maxPunches)
+    }
+
+    private fun overlapsExisting(punches: List<Long>, startMillis: Long, endMillis: Long): Boolean {
+        var index = 0
+        while (index + 1 < punches.size) {
+            val existingStart = punches[index]
+            val existingEnd = punches[index + 1]
+            if (startMillis < existingEnd && endMillis > existingStart) {
+                return true
+            }
+            index += 2
+        }
+        if (punches.size % 2 == 1) {
+            val openStart = punches[punches.size - 1]
+            if (endMillis > openStart) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun findPairInsertionIndex(punches: List<Long>, endMillis: Long): Int {
+        var index = 0
+        while (index + 1 < punches.size) {
+            if (punches[index] >= endMillis) {
+                return index
+            }
+            index += 2
+        }
+        return if (punches.size % 2 == 1) punches.size - 1 else punches.size
     }
 
     /**
@@ -208,3 +342,12 @@ object WorkTimeCalculator {
     /** Upper bound on how many days of history the app will render. */
     const val MAX_HISTORY_DAYS: Int = 30
 }
+
+/**
+ * Pure validation result for manual session edits over a punch list.
+ */
+sealed interface ManualPunchEdit {
+    data class Valid(val punches: List<Long>) : ManualPunchEdit
+    data class Invalid(val error: ManualSessionError) : ManualPunchEdit
+}
+

@@ -12,10 +12,10 @@ object PunchCodec {
     /**
      * Hard cap on stored punches.
      *
-     * 400 punches is 200 full enter/leave cycles. The cap bounds the size of the preference
+     * 1000 punches is 500 full enter/leave cycles. The cap bounds the size of the preference
      * string and the cost of every decode, so a long-lived install cannot grow unbounded.
      */
-    const val MAX_PUNCHES: Int = 400
+    const val MAX_PUNCHES: Int = 1000
 
     private const val SEPARATOR = ","
 

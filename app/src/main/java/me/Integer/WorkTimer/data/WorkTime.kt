@@ -97,13 +97,16 @@ data class WorkDaySummary(
 }
 
 /**
- * Aggregated progress across one calendar month against [MONTHLY_GOAL_MILLIS].
+ * Aggregated progress across one calendar month against its scheduled office-day goal.
  */
 data class WorkMonthSummary(
     val yearMonth: YearMonth,
     val totalMillis: Long,
     val goalMillis: Long,
-    val daysWorked: Int
+    val daysWorked: Int,
+    val officeDaysCompleted: Int = daysWorked,
+    val officeDaysGoal: Int = WorkSchedule.DEFAULT_MONTHLY_OFFICE_DAYS,
+    val remoteDays: Int = 0
 ) {
     /** True once the month's clipped total reaches the monthly goal. */
     val isComplete: Boolean

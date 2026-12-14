@@ -26,5 +26,15 @@
     <color name="wt_error">#FF5A5F</color>
     <color name="wt_error_soft">#26FF5A5F</color>
 
+    <!-- GitHub-style daily check grid -->
+    <color name="wt_grid_empty">#26262B</color>
+    <color name="wt_grid_weekend">#1C1C20</color>
+    <color name="wt_grid_office_1">#134E2E</color>
+    <color name="wt_grid_office_2">#21884E</color>
+    <color name="wt_grid_office_3">#34C77B</color>
+    <color name="wt_grid_remote">#3E91FF</color>
+    <color name="wt_grid_scheduled_fill">#2434C77B</color>
+    <color name="wt_grid_scheduled_stroke">#34C77B</color>
+
     <color name="white">#FFFFFFFF</color>
 </resources>

@@ -7,6 +7,7 @@
 
     <!-- Section headers -->
     <string name="section_today">Today</string>
+    <string name="section_activity">Daily checks</string>
     <string name="section_month">This month</string>
     <string name="section_actions">Actions</string>
     <string name="section_history">History</string>
@@ -58,9 +59,95 @@
 
     <!-- Clear history confirmation dialog -->
     <string name="dialog_clear_title">Clear all history?</string>
-    <string name="dialog_clear_message">This will permanently delete all recorded arrival and departure punches. This cannot be undone.</string>
+    <string name="dialog_clear_message">This will permanently delete all recorded arrival/departure punches and daily checks. This cannot be undone.</string>
     <string name="dialog_clear_confirm">Clear</string>
+    <string name="dialog_delete_confirm">Delete</string>
+    <string name="dialog_save">Save</string>
     <string name="dialog_cancel">Cancel</string>
+
+    <!-- Daily checks, GitHub grid & schedule -->
+    <string name="check_office">Office</string>
+    <string name="check_remote">Remote</string>
+    <string name="check_remove">Remove check</string>
+    <string name="today_schedule_office">Week %1$d · Scheduled office</string>
+    <string name="today_schedule_remote">Week %1$d · Scheduled remote</string>
+    <string name="today_schedule_weekend">Weekend</string>
+    <string name="activity_counts_format">%1$d / %2$d office days · %3$d remote</string>
+    <string name="activity_edit_schedule">Edit office days</string>
+    <string name="activity_tap_hint">Tap any day to add, edit, or remove checks &amp; times</string>
+    <string name="legend_office">Office</string>
+    <string name="legend_remote">Remote</string>
+    <string name="legend_scheduled">Scheduled</string>
+    <string name="month_office_days_format">%1$d / %2$d office days · %3$d remote</string>
+    <string name="month_next_office_format">Next office day: %1$s</string>
+    <string name="month_all_office_done">All scheduled office days completed</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_edit_schedule">Edit this month\'s scheduled office days</string>
+    <string name="cd_edit_session">Edit session</string>
+    <string name="cd_delete_session">Delete session</string>
+
+    <!-- Day detail bottom sheet -->
+    <string name="badge_week_office">Week %1$d · Scheduled Office</string>
+    <string name="badge_week_remote">Week %1$d · Scheduled Remote</string>
+    <string name="badge_weekend">Weekend</string>
+    <string name="sheet_summary_timed">%1$s logged in building</string>
+    <string name="sheet_summary_office_check">Marked as Office workday</string>
+    <string name="sheet_summary_remote_check">Marked as Remote workday</string>
+    <string name="sheet_summary_none">No check or time logged</string>
+    <string name="sheet_check_header">Daily check</string>
+    <string name="sheet_schedule_is_office">Scheduled as an office day this month</string>
+    <string name="sheet_schedule_not_office">Not scheduled as an office day</string>
+    <string name="sheet_schedule_remove_btn">Remove day</string>
+    <string name="sheet_schedule_add_btn">Schedule office</string>
+    <string name="sheet_sessions_empty">No entry/exit times logged for this day</string>
+    <string name="sheet_add_manual_time">Add entry &amp; exit time</string>
+    <string name="sheet_quick_full_day">Quick log 09:00 – 16:30 (7h 30m)</string>
+
+    <!-- Manual entry/exit dialog -->
+    <string name="action_manual_entry">Add past entry &amp; exit</string>
+    <string name="action_manual_entry_subtitle">Log arrival and departure times for any past day</string>
+    <string name="action_edit_schedule">Edit month\'s office days</string>
+    <string name="action_edit_schedule_subtitle">Default: Wed + Thu in weeks 1, 2 &amp; 4 (6 days)</string>
+    <string name="action_edit_schedule_custom">Custom schedule · %1$d office days this month</string>
+    <string name="manual_dialog_title_add">Add entry &amp; exit time</string>
+    <string name="manual_dialog_title_edit">Edit entry &amp; exit time</string>
+    <string name="manual_field_date">Date</string>
+    <string name="manual_field_entry">Entry time</string>
+    <string name="manual_field_exit">Exit time</string>
+    <string name="manual_pick_date">Select date</string>
+    <string name="manual_pick_entry">Entry time</string>
+    <string name="manual_pick_exit">Exit time</string>
+    <string name="manual_preset_7_5h">+7h 30m</string>
+    <string name="manual_preset_8h">+8h</string>
+    <string name="manual_duration_preview">Duration: %1$s</string>
+    <string name="manual_error_invalid_range">Exit time must be after entry time.</string>
+    <string name="manual_error_future">Exit time cannot be in the future.</string>
+    <string name="manual_error_overlap">This overlaps an existing session.</string>
+
+    <!-- Month schedule editor dialog -->
+    <string name="schedule_dialog_title">Edit office days</string>
+    <string name="schedule_dialog_hint">Tap days to toggle in-office schedule for this month</string>
+    <string name="schedule_dialog_summary">%1$d office days · %2$s monthly goal</string>
+    <string name="schedule_dialog_reset">Reset default</string>
+
+    <!-- Delete session dialog -->
+    <string name="dialog_delete_session_title">Remove session?</string>
+    <string name="dialog_delete_session_message">Delete the session %1$s? This cannot be undone.</string>
+
+    <!-- History badges & new snackbars -->
+    <string name="history_remote_label">Remote workday</string>
+    <string name="history_office_check_label">Office workday check</string>
+    <string name="snack_marked_office">Marked as Office workday</string>
+    <string name="snack_marked_remote">Marked as Remote workday</string>
+    <string name="snack_check_removed">Daily check removed</string>
+    <string name="snack_session_added">Entry &amp; exit logged for %1$s</string>
+    <string name="snack_session_updated">Session updated for %1$s</string>
+    <string name="snack_session_removed">Session removed</string>
+    <string name="snack_quick_day_added">Logged 09:00 – 16:30 (7h 30m)</string>
+    <string name="snack_schedule_saved">Saved %1$d office days for this month</string>
+    <string name="snack_added_to_schedule">Added to this month\'s office schedule</string>
+    <string name="snack_removed_from_schedule">Removed from this month\'s office schedule</string>
 
     <!-- History -->
     <string name="history_empty">No days recorded yet</string>
