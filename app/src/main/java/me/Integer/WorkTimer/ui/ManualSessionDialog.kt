@@ -1,7 +1,12 @@
 package me.Integer.WorkTimer.ui
 
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointBackward
@@ -26,13 +31,66 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
+ * Pure-Kotlin helper for 2-digit hour/minute field input:
+ * - On fresh focus (after tapping into e.g. `00` or `09`), typing replaces existing digits
+ *   immediately without requiring backspace.
+ * - Once 2 digits are entered, signals [shouldAdvanceFocus] to jump to the next field.
+ */
+object TimeFieldInput {
+
+    data class Outcome(
+        val text: String,
+        val shouldAdvanceFocus: Boolean
+    )
+
+    fun process(
+        raw: String,
+        insertedStart: Int,
+        insertedCount: Int,
+        freshFocus: Boolean,
+        maxValue: Int
+    ): Outcome {
+        if (freshFocus) {
+            if (insertedCount <= 0) {
+                return Outcome(text = raw.filter { it.isDigit() }.take(2), shouldAdvanceFocus = false)
+            }
+            val endIdx = (insertedStart + insertedCount).coerceAtMost(raw.length)
+            val startIdx = insertedStart.coerceIn(0, endIdx)
+            val typed = raw.substring(startIdx, endIdx).filter { it.isDigit() }.take(2)
+            if (typed.isEmpty()) {
+                return Outcome(text = "", shouldAdvanceFocus = false)
+            }
+            val clamped = clampTwoDigits(typed, maxValue)
+            return Outcome(text = clamped, shouldAdvanceFocus = clamped.length == 2)
+        }
+
+        val digitsOnly = raw.filter { it.isDigit() }
+        val trimmed = if (digitsOnly.length > 2) digitsOnly.takeLast(2) else digitsOnly
+        val normalized = clampTwoDigits(trimmed, maxValue)
+        return Outcome(
+            text = normalized,
+            shouldAdvanceFocus = insertedCount > 0 && normalized.length == 2
+        )
+    }
+
+    fun formatTwoDigits(value: Int, maxValue: Int): String {
+        return String.format(Locale.US, "%02d", value.coerceIn(0, maxValue))
+    }
+
+    private fun clampTwoDigits(digits: String, maxValue: Int): String {
+        if (digits.length < 2) return digits
+        val value = digits.toIntOrNull()?.coerceIn(0, maxValue) ?: 0
+        return String.format(Locale.US, "%02d", value)
+    }
+}
+
+/**
  * Modal dialog for manually adding a past/today entry & exit session or editing an existing
- * closed session with exact clock times.
+ * closed session with direct overwrite + auto-tabbing time fields.
  */
 object ManualSessionDialog {
 
     private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.getDefault())
-    private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
 
     fun showAdd(
         activity: AppCompatActivity,
@@ -90,14 +148,38 @@ object ManualSessionDialog {
     ) {
         val binding = DialogManualSessionBinding.inflate(LayoutInflater.from(activity))
         var selectedDate = initialDate
-        var startTime = initialStart
-        var endTime = initialEnd
+        var programmaticUpdate = false
 
-        fun renderFields() {
+        fun withProgrammaticUpdate(block: () -> Unit) {
+            programmaticUpdate = true
+            try {
+                block()
+            } finally {
+                programmaticUpdate = false
+            }
+        }
+
+        fun readTime(hourField: EditText, minuteField: EditText): LocalTime {
+            val hour = hourField.text?.toString()?.toIntOrNull()?.coerceIn(0, 23) ?: 0
+            val minute = minuteField.text?.toString()?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+            return LocalTime.of(hour, minute)
+        }
+
+        fun writeTime(hourField: EditText, minuteField: EditText, time: LocalTime) {
+            withProgrammaticUpdate {
+                hourField.setText(TimeFieldInput.formatTwoDigits(time.hour, 23))
+                minuteField.setText(TimeFieldInput.formatTwoDigits(time.minute, 59))
+            }
+        }
+
+        fun clearError() {
+            binding.manualErrorText.visibility = View.GONE
+        }
+
+        fun renderPreview() {
             binding.manualDateValue.text = selectedDate.format(DATE_FORMAT)
-            binding.manualStartValue.text = startTime.format(TIME_FORMAT)
-            binding.manualEndValue.text = endTime.format(TIME_FORMAT)
-
+            val startTime = readTime(binding.manualStartHourInput, binding.manualStartMinuteInput)
+            val endTime = readTime(binding.manualEndHourInput, binding.manualEndMinuteInput)
             val startMillis = toEpochMillis(selectedDate, startTime, zone)
             val endMillis = toEpochMillis(selectedDate, endTime, zone)
             if (endMillis > startMillis) {
@@ -110,9 +192,46 @@ object ManualSessionDialog {
             }
         }
 
-        fun clearError() {
-            binding.manualErrorText.visibility = View.GONE
+        writeTime(binding.manualStartHourInput, binding.manualStartMinuteInput, initialStart)
+        writeTime(binding.manualEndHourInput, binding.manualEndMinuteInput, initialEnd)
+
+        val onFieldEdited = {
+            clearError()
+            renderPreview()
         }
+
+        bindTimeField(
+            field = binding.manualStartHourInput,
+            maxValue = 23,
+            nextField = binding.manualStartMinuteInput,
+            isProgrammatic = { programmaticUpdate },
+            withProgrammatic = ::withProgrammaticUpdate,
+            onChanged = onFieldEdited
+        )
+        bindTimeField(
+            field = binding.manualStartMinuteInput,
+            maxValue = 59,
+            nextField = binding.manualEndHourInput,
+            isProgrammatic = { programmaticUpdate },
+            withProgrammatic = ::withProgrammaticUpdate,
+            onChanged = onFieldEdited
+        )
+        bindTimeField(
+            field = binding.manualEndHourInput,
+            maxValue = 23,
+            nextField = binding.manualEndMinuteInput,
+            isProgrammatic = { programmaticUpdate },
+            withProgrammatic = ::withProgrammaticUpdate,
+            onChanged = onFieldEdited
+        )
+        bindTimeField(
+            field = binding.manualEndMinuteInput,
+            maxValue = 59,
+            nextField = null,
+            isProgrammatic = { programmaticUpdate },
+            withProgrammatic = ::withProgrammaticUpdate,
+            onChanged = onFieldEdited
+        )
 
         binding.manualDateRow.setOnClickListener {
             clearError()
@@ -127,40 +246,44 @@ object ManualSessionDialog {
                 .build()
             picker.addOnPositiveButtonClickListener { millis ->
                 selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                renderFields()
+                renderPreview()
             }
             picker.show(activity.supportFragmentManager, TAG_DATE_PICKER)
         }
 
-        binding.manualStartRow.setOnClickListener {
+        binding.manualStartClockButton.setOnClickListener {
             clearError()
-            pickTime(activity, R.string.manual_pick_entry, startTime) { picked ->
-                startTime = picked
-                renderFields()
+            val current = readTime(binding.manualStartHourInput, binding.manualStartMinuteInput)
+            pickTimeWithClock(activity, R.string.manual_pick_entry, current) { picked ->
+                writeTime(binding.manualStartHourInput, binding.manualStartMinuteInput, picked)
+                renderPreview()
             }
         }
 
-        binding.manualEndRow.setOnClickListener {
+        binding.manualEndClockButton.setOnClickListener {
             clearError()
-            pickTime(activity, R.string.manual_pick_exit, endTime) { picked ->
-                endTime = picked
-                renderFields()
+            val current = readTime(binding.manualEndHourInput, binding.manualEndMinuteInput)
+            pickTimeWithClock(activity, R.string.manual_pick_exit, current) { picked ->
+                writeTime(binding.manualEndHourInput, binding.manualEndMinuteInput, picked)
+                renderPreview()
             }
         }
 
         binding.manualPreset75Button.setOnClickListener {
             clearError()
-            endTime = clampEndTime(startTime, 7, 30)
-            renderFields()
+            val start = readTime(binding.manualStartHourInput, binding.manualStartMinuteInput)
+            writeTime(binding.manualEndHourInput, binding.manualEndMinuteInput, clampEndTime(start, 7, 30))
+            renderPreview()
         }
 
         binding.manualPreset80Button.setOnClickListener {
             clearError()
-            endTime = clampEndTime(startTime, 8, 0)
-            renderFields()
+            val start = readTime(binding.manualStartHourInput, binding.manualStartMinuteInput)
+            writeTime(binding.manualEndHourInput, binding.manualEndMinuteInput, clampEndTime(start, 8, 0))
+            renderPreview()
         }
 
-        renderFields()
+        renderPreview()
 
         val titleRes = if (editingSegment == null) R.string.manual_dialog_title_add else R.string.manual_dialog_title_edit
         val dialog = MaterialAlertDialogBuilder(activity)
@@ -171,7 +294,10 @@ object ManualSessionDialog {
             .create()
 
         dialog.setOnShowListener { _ ->
-            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val startTime = readTime(binding.manualStartHourInput, binding.manualStartMinuteInput)
+                val endTime = readTime(binding.manualEndHourInput, binding.manualEndMinuteInput)
                 val startMillis = toEpochMillis(selectedDate, startTime, zone)
                 val endMillis = toEpochMillis(selectedDate, endTime, zone)
                 val now = System.currentTimeMillis()
@@ -210,7 +336,83 @@ object ManualSessionDialog {
         dialog.show()
     }
 
-    private fun pickTime(
+    private fun bindTimeField(
+        field: EditText,
+        maxValue: Int,
+        nextField: EditText?,
+        isProgrammatic: () -> Boolean,
+        withProgrammatic: (() -> Unit) -> Unit,
+        onChanged: () -> Unit
+    ) {
+        var freshFocus = false
+        var insertedStart = 0
+        var insertedCount = 0
+
+        fun armFreshFocus() {
+            freshFocus = true
+            field.post {
+                if (field.hasFocus()) {
+                    field.selectAll()
+                }
+            }
+        }
+
+        field.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                armFreshFocus()
+            } else {
+                freshFocus = false
+                val parsed = field.text?.toString()?.toIntOrNull() ?: 0
+                val formatted = TimeFieldInput.formatTwoDigits(parsed, maxValue)
+                if (field.text?.toString() != formatted) {
+                    withProgrammatic {
+                        field.setText(formatted)
+                    }
+                }
+                onChanged()
+            }
+        }
+
+        field.setOnClickListener {
+            armFreshFocus()
+        }
+
+        field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                insertedStart = start
+                insertedCount = count
+            }
+
+            override fun afterTextChanged(editable: Editable?) {
+                if (isProgrammatic()) return
+                val raw = editable?.toString().orEmpty()
+                val outcome = TimeFieldInput.process(
+                    raw = raw,
+                    insertedStart = insertedStart,
+                    insertedCount = insertedCount,
+                    freshFocus = freshFocus,
+                    maxValue = maxValue
+                )
+                freshFocus = false
+
+                if (outcome.text != raw) {
+                    withProgrammatic {
+                        field.setText(outcome.text)
+                        field.setSelection(outcome.text.length)
+                    }
+                }
+                onChanged()
+
+                if (outcome.shouldAdvanceFocus && nextField != null) {
+                    nextField.requestFocus()
+                }
+            }
+        })
+    }
+
+    private fun pickTimeWithClock(
         activity: AppCompatActivity,
         titleRes: Int,
         initial: LocalTime,
@@ -218,6 +420,7 @@ object ManualSessionDialog {
     ) {
         val picker = MaterialTimePicker.Builder()
             .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
             .setHour(initial.hour)
             .setMinute(initial.minute)
             .setTitleText(titleRes)

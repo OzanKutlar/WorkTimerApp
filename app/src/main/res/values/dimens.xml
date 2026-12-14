@@ -39,9 +39,11 @@
     <dimen name="status_pill_padding_horizontal">12dp</dimen>
     <dimen name="status_pill_padding_vertical">6dp</dimen>
 
-    <!-- GitHub-style contribution grid -->
+    <!-- GitHub-style contribution grid & Month orb calendar -->
     <dimen name="grid_cell_size">15dp</dimen>
     <dimen name="grid_cell_gap">4dp</dimen>
     <dimen name="grid_cell_radius">3.5dp</dimen>
+    <dimen name="grid_month_orb_size">36dp</dimen>
+    <dimen name="grid_month_row_gap">8dp</dimen>
     <dimen name="grid_legend_dot_size">11dp</dimen>
 </resources>

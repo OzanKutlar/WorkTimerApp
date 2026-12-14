@@ -12,6 +12,8 @@ import me.Integer.WorkTimer.data.ScheduleOverride
 import me.Integer.WorkTimer.data.ScheduledDayType
 import me.Integer.WorkTimer.data.WorkSchedule
 import me.Integer.WorkTimer.data.WorkTimeCalculator
+import me.Integer.WorkTimer.ui.ContributionGridView
+import me.Integer.WorkTimer.ui.TimeFieldInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -257,5 +259,37 @@ class WorkScheduleAndChecksTest {
 
         // Removing a non-existent session returns null
         assertNull(WorkTimeCalculator.removeSession(afterOpenRemoved, s1Start, s1End))
+    }
+
+    // --------------------------------------------------- time input & grid
+
+    @Test
+    fun timeFieldOverwritesZeroZeroOnFreshFocusAndAutoAdvancesAfterTwoDigits() {
+        // Keyboard appends "1" after "00" while freshFocus is armed -> overwrites to "1"
+        val first = TimeFieldInput.process(raw = "001", insertedStart = 2, insertedCount = 1, freshFocus = true, maxValue = 23)
+        assertEquals("1", first.text)
+        assertFalse(first.shouldAdvanceFocus)
+
+        // Second digit "5" completes "15" -> advances to minute field
+        val second = TimeFieldInput.process(raw = "15", insertedStart = 1, insertedCount = 1, freshFocus = false, maxValue = 23)
+        assertEquals("15", second.text)
+        assertTrue(second.shouldAdvanceFocus)
+
+        // Out-of-range hour "29" clamps safely to "23" and advances
+        val clamped = TimeFieldInput.process(raw = "29", insertedStart = 1, insertedCount = 1, freshFocus = false, maxValue = 23)
+        assertEquals("23", clamped.text)
+        assertTrue(clamped.shouldAdvanceFocus)
+
+        // Backspace never auto-advances
+        val deleted = TimeFieldInput.process(raw = "1", insertedStart = 1, insertedCount = 0, freshFocus = false, maxValue = 59)
+        assertEquals("1", deleted.text)
+        assertFalse(deleted.shouldAdvanceFocus)
+    }
+
+    @Test
+    fun monthWeekRowCountCoversFourFiveAndSixWeekMonths() {
+        assertEquals(4, ContributionGridView.computeMonthWeekRowCount(YearMonth.of(2021, 2))) // Mon Feb 1, 28 days
+        assertEquals(5, ContributionGridView.computeMonthWeekRowCount(YearMonth.of(2026, 4))) // Wed Apr 1, 30 days
+        assertEquals(6, ContributionGridView.computeMonthWeekRowCount(YearMonth.of(2026, 3))) // Sun Mar 1, 31 days
     }
 }

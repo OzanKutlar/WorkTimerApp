@@ -9,10 +9,11 @@
     android:paddingEnd="24dp"
     android:paddingBottom="8dp">
 
+    <!-- Date picker row -->
     <LinearLayout
         android:id="@+id/manualDateRow"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
@@ -41,13 +42,10 @@
         android:layout_height="@dimen/divider_height"
         android:background="@color/wt_divider" />
 
+    <!-- Direct Entry HH : MM row -->
     <LinearLayout
-        android:id="@+id/manualStartRow"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
+        android:layout_height="58dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -59,14 +57,62 @@
             android:textColor="@color/wt_text_secondary"
             android:textSize="15sp" />
 
+        <EditText
+            android:id="@+id/manualStartHourInput"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_status_pill"
+            android:backgroundTint="@color/wt_pill_bg"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:imeOptions="actionNext"
+            android:importantForAutofill="no"
+            android:inputType="number"
+            android:nextFocusForward="@+id/manualStartMinuteInput"
+            android:selectAllOnFocus="true"
+            android:singleLine="true"
+            android:textColor="@color/wt_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
         <TextView
-            android:id="@+id/manualStartValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFeatureSettings="tnum"
-            android:textColor="@color/wt_accent"
-            android:textSize="16sp"
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp"
+            android:text=":"
+            android:textColor="@color/wt_text_primary"
+            android:textSize="18sp"
             android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/manualStartMinuteInput"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_status_pill"
+            android:backgroundTint="@color/wt_pill_bg"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:imeOptions="actionNext"
+            android:importantForAutofill="no"
+            android:inputType="number"
+            android:nextFocusForward="@+id/manualEndHourInput"
+            android:selectAllOnFocus="true"
+            android:singleLine="true"
+            android:textColor="@color/wt_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/manualStartClockButton"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_pick_time_clock"
+            android:padding="8dp"
+            android:src="@drawable/ic_schedule"
+            app:tint="@color/wt_text_secondary" />
     </LinearLayout>
 
     <View
@@ -74,13 +120,10 @@
         android:layout_height="@dimen/divider_height"
         android:background="@color/wt_divider" />
 
+    <!-- Direct Exit HH : MM row -->
     <LinearLayout
-        android:id="@+id/manualEndRow"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:background="?attr/selectableItemBackground"
-        android:clickable="true"
-        android:focusable="true"
+        android:layout_height="58dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -92,14 +135,61 @@
             android:textColor="@color/wt_text_secondary"
             android:textSize="15sp" />
 
+        <EditText
+            android:id="@+id/manualEndHourInput"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_status_pill"
+            android:backgroundTint="@color/wt_pill_bg"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:imeOptions="actionNext"
+            android:importantForAutofill="no"
+            android:inputType="number"
+            android:nextFocusForward="@+id/manualEndMinuteInput"
+            android:selectAllOnFocus="true"
+            android:singleLine="true"
+            android:textColor="@color/wt_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
         <TextView
-            android:id="@+id/manualEndValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFeatureSettings="tnum"
-            android:textColor="@color/wt_accent"
-            android:textSize="16sp"
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp"
+            android:text=":"
+            android:textColor="@color/wt_text_primary"
+            android:textSize="18sp"
             android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/manualEndMinuteInput"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_status_pill"
+            android:backgroundTint="@color/wt_pill_bg"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:imeOptions="actionDone"
+            android:importantForAutofill="no"
+            android:inputType="number"
+            android:selectAllOnFocus="true"
+            android:singleLine="true"
+            android:textColor="@color/wt_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/manualEndClockButton"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_pick_time_clock"
+            android:padding="8dp"
+            android:src="@drawable/ic_schedule"
+            app:tint="@color/wt_text_secondary" />
     </LinearLayout>
 
     <LinearLayout

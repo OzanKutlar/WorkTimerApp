@@ -341,7 +341,7 @@
                 android:paddingEnd="@dimen/row_padding_horizontal"
                 android:paddingBottom="18dp">
 
-                <!-- Month selector & Edit office days trigger -->
+                <!-- Month selector & Month/GitHub view morph toggle -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -363,6 +363,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="?attr/selectableItemBackgroundBorderless"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:paddingStart="6dp"
                         android:paddingEnd="6dp"
                         android:textColor="@color/wt_text_primary"
@@ -385,34 +387,65 @@
                         android:layout_weight="1" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/toggleGridModeButton"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:contentDescription="@string/cd_toggle_view_mode"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="@string/view_mode_github"
+                        android:textAllCaps="false"
+                        android:textColor="@color/wt_accent_on_container"
+                        android:textSize="12sp"
+                        app:backgroundTint="@color/wt_accent_container"
+                        app:cornerRadius="17dp"
+                        app:icon="@drawable/ic_grid_view"
+                        app:iconPadding="6dp"
+                        app:iconSize="14dp"
+                        app:iconTint="@color/wt_accent_on_container" />
+                </LinearLayout>
+
+                <!-- Counts & Edit office days row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/activityCountsText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/wt_text_secondary"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/editScheduleButton"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="32dp"
                         android:contentDescription="@string/cd_edit_schedule"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minWidth="0dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="4dp"
                         android:text="@string/activity_edit_schedule"
                         android:textAllCaps="false"
                         android:textColor="@color/wt_accent"
                         android:textSize="12sp"
                         app:icon="@drawable/ic_calendar_edit"
                         app:iconPadding="4dp"
-                        app:iconSize="15dp"
+                        app:iconSize="14dp"
                         app:iconTint="@color/wt_accent" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/activityCountsText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFeatureSettings="tnum"
-                    android:textColor="@color/wt_text_secondary"
-                    android:textSize="13sp" />
 
                 <HorizontalScrollView
                     android:id="@+id/contributionGridScroll"

@@ -84,8 +84,12 @@
     <string name="cd_prev_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
     <string name="cd_edit_schedule">Edit this month\'s scheduled office days</string>
+    <string name="cd_toggle_view_mode">Switch between month calendar and GitHub grid view</string>
+    <string name="cd_pick_time_clock">Pick time with clock dial</string>
     <string name="cd_edit_session">Edit session</string>
     <string name="cd_delete_session">Delete session</string>
+    <string name="view_mode_github">GitHub</string>
+    <string name="view_mode_month">Month</string>
 
     <!-- Day detail bottom sheet -->
     <string name="badge_week_office">Week %1$d · Scheduled Office</string>

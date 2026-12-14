@@ -36,6 +36,7 @@ import me.Integer.WorkTimer.data.WorkTimeCalculator
 import me.Integer.WorkTimer.databinding.ActivityMainBinding
 import me.Integer.WorkTimer.databinding.ItemHistoryDayBinding
 import me.Integer.WorkTimer.databinding.ItemSessionRowBinding
+import me.Integer.WorkTimer.ui.ContributionGridView
 import me.Integer.WorkTimer.ui.DayDetailBottomSheet
 import me.Integer.WorkTimer.ui.ManualSessionDialog
 import me.Integer.WorkTimer.ui.MonthScheduleDialog
@@ -141,6 +142,11 @@ class MainActivity : AppCompatActivity() {
             invalidateSnapshots(scrollGrid = true)
             render()
         }
+        binding.toggleGridModeButton.setOnClickListener {
+            val nextMode = binding.contributionGridView.toggleDisplayMode(binding.contributionGridScroll)
+            bindGridModeToggle(nextMode)
+        }
+        bindGridModeToggle(binding.contributionGridView.displayMode)
         binding.editScheduleButton.setOnClickListener { openMonthScheduleDialog() }
         binding.contributionGridView.onDateClickListener = { date -> openDayDetail(date) }
 
@@ -258,10 +264,25 @@ class MainActivity : AppCompatActivity() {
 
         if (shouldScrollGridToEnd) {
             shouldScrollGridToEnd = false
+            val isGitHub = binding.contributionGridView.displayMode == ContributionGridView.DisplayMode.GITHUB_HEATMAP
             binding.contributionGridScroll.post {
-                binding.contributionGridScroll.fullScroll(View.FOCUS_RIGHT)
+                if (isGitHub) {
+                    binding.contributionGridScroll.fullScroll(View.FOCUS_RIGHT)
+                } else {
+                    binding.contributionGridScroll.scrollTo(0, 0)
+                }
             }
         }
+    }
+
+    private fun bindGridModeToggle(mode: ContributionGridView.DisplayMode) {
+        val showingGitHub = mode == ContributionGridView.DisplayMode.GITHUB_HEATMAP
+        binding.toggleGridModeButton.setText(
+            if (showingGitHub) R.string.view_mode_month else R.string.view_mode_github
+        )
+        binding.toggleGridModeButton.setIconResource(
+            if (showingGitHub) R.drawable.ic_calendar_month else R.drawable.ic_grid_view
+        )
     }
 
     private fun bindHeaderAndStatus(today: LocalDate, isIn: Boolean) {
