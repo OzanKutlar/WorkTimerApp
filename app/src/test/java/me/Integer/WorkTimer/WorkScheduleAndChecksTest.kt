@@ -14,6 +14,8 @@ import me.Integer.WorkTimer.data.WorkSchedule
 import me.Integer.WorkTimer.data.WorkTimeCalculator
 import me.Integer.WorkTimer.ui.ContributionGridView
 import me.Integer.WorkTimer.ui.TimeFieldInput
+import me.Integer.WorkTimer.widget.WidgetSizeTier
+import me.Integer.WorkTimer.widget.WidgetSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -291,5 +293,37 @@ class WorkScheduleAndChecksTest {
         assertEquals(4, ContributionGridView.computeMonthWeekRowCount(YearMonth.of(2021, 2))) // Mon Feb 1, 28 days
         assertEquals(5, ContributionGridView.computeMonthWeekRowCount(YearMonth.of(2026, 4))) // Wed Apr 1, 30 days
         assertEquals(6, ContributionGridView.computeMonthWeekRowCount(YearMonth.of(2026, 3))) // Sun Mar 1, 31 days
+    }
+
+    // --------------------------------------------------------- widget
+
+    @Test
+    fun widgetSizeTierSelectsAllFiveDistinctBuckets() {
+        assertEquals(WidgetSizeTier.COMPACT_1X1, WidgetSnapshot.selectTier(60, 60))
+        assertEquals(WidgetSizeTier.STANDARD_2X1, WidgetSnapshot.selectTier(130, 60))
+        assertEquals(WidgetSizeTier.WIDE_3X1, WidgetSnapshot.selectTier(210, 60))
+        assertEquals(WidgetSizeTier.MEDIUM_2X2, WidgetSnapshot.selectTier(140, 120))
+        assertEquals(WidgetSizeTier.LARGE_3X2, WidgetSnapshot.selectTier(220, 130))
+    }
+
+    @Test
+    fun widgetSnapshotBuildsSevenDayWeekStripAndRemoteState() {
+        // Wed 2026-02-04 is Week 1 scheduled office; Tue 2026-02-03 marked remote
+        val today = LocalDate.of(2026, 2, 4)
+        val now = millis(2026, 2, 4, 12, 45)
+        val punches = listOf(millis(2026, 2, 4, 9, 0)) // clocked IN 3h 45m = 50%
+        val checks = mapOf(LocalDate.of(2026, 2, 3) to DayCheckType.REMOTE)
+
+        val snap = WidgetSnapshot.build(punches, checks, emptyMap(), today, now, zone)
+        assertTrue(snap.isIn)
+        assertEquals(500, snap.todayProgressPermille)
+        assertEquals(1, snap.monthSummary.officeDaysCompleted)
+        assertEquals(6, snap.monthSummary.officeDaysGoal)
+        assertEquals(7, snap.currentWeek.size)
+        assertEquals(LocalDate.of(2026, 2, 2), snap.currentWeek[0].date)
+        assertEquals(DayVisualStatus.REMOTE, snap.currentWeek[1].status)
+        assertEquals(DayVisualStatus.OFFICE_HIGH, snap.currentWeek[2].status)
+        assertTrue(snap.currentWeek[2].isToday)
+        assertEquals(DayVisualStatus.SCHEDULED_OFFICE, snap.currentWeek[3].status)
     }
 }

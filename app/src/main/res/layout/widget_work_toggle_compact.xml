@@ -1,66 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Compact 1x1 / narrow layout for WorkToggleWidget. -->
+<!-- Tier 1: Compact 1x1 widget showing status dot, In/Out, and compact today duration. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="4dp">
 
-    <!-- Shown while clocked in -->
     <LinearLayout
-        android:id="@+id/pillIn"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/bg_widget_card_in"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="8dp">
-
-        <ImageView
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/bg_widget_dot_in" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/widget_at_work_short"
-            android:textColor="@color/wt_text_primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Shown while out of work -->
-    <LinearLayout
-        android:id="@+id/pillOut"
+        android:id="@+id/widgetCard"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/bg_widget_card_out"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="8dp"
-        android:visibility="gone">
+        android:padding="6dp">
 
         <ImageView
-            android:layout_width="12dp"
-            android:layout_height="12dp"
+            android:id="@+id/widgetStatusDot"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
             android:importantForAccessibility="no"
             android:src="@drawable/bg_widget_dot_out" />
 
         <TextView
+            android:id="@+id/widgetStatusShortText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/widget_out_of_work_short"
             android:textColor="@color/wt_text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widgetCompactSubText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/wt_text_secondary"
+            android:textSize="10sp" />
     </LinearLayout>
 
 </FrameLayout>

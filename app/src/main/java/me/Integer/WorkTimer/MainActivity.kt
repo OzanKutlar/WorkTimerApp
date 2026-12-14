@@ -1,5 +1,6 @@
 package me.Integer.WorkTimer
 
+import android.animation.AnimatorSet
 import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -40,6 +41,7 @@ import me.Integer.WorkTimer.ui.ContributionGridView
 import me.Integer.WorkTimer.ui.DayDetailBottomSheet
 import me.Integer.WorkTimer.ui.ManualSessionDialog
 import me.Integer.WorkTimer.ui.MonthScheduleDialog
+import me.Integer.WorkTimer.ui.MotionEffects
 import me.Integer.WorkTimer.util.DurationFormat
 import me.Integer.WorkTimer.widget.WorkToggleWidget
 import java.time.LocalDate
@@ -70,6 +72,11 @@ class MainActivity : AppCompatActivity() {
     private var lastActivityKey: String? = null
 
     private var shouldScrollGridToEnd: Boolean = true
+    private var hasRenderedOnce: Boolean = false
+    private var lastRenderedIsIn: Boolean? = null
+    private var lastTodayGoalMet: Boolean? = null
+    private var lastMonthGoalMet: Boolean? = null
+    private var statusDotPulseAnimator: AnimatorSet? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -88,6 +95,20 @@ class MainActivity : AppCompatActivity() {
 
         applyWindowInsets()
         setupActions()
+        setupMotion()
+        if (savedInstanceState == null) {
+            MotionEffects.animateEntrance(
+                listOf(
+                    binding.titleText,
+                    binding.statusSubtitle,
+                    binding.todayCard,
+                    binding.activityCard,
+                    binding.monthCard,
+                    binding.actionsCard,
+                    binding.historyCard
+                )
+            )
+        }
     }
 
     override fun onResume() {
@@ -101,6 +122,8 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         stopTicker()
+        MotionEffects.stopPulse(statusDotPulseAnimator, binding.statusDot)
+        statusDotPulseAnimator = null
     }
 
     // ---------------------------------------------------------------- setup
@@ -131,16 +154,21 @@ class MainActivity : AppCompatActivity() {
             displayedMonth = displayedMonth.minusMonths(1)
             invalidateSnapshots(scrollGrid = true)
             render()
+            MotionEffects.slideFadeIn(binding.activityMonthText, fromRight = false)
+            MotionEffects.slideFadeIn(binding.contributionGridView, fromRight = false)
         }
         binding.activityNextMonthButton.setOnClickListener {
             displayedMonth = displayedMonth.plusMonths(1)
             invalidateSnapshots(scrollGrid = true)
             render()
+            MotionEffects.slideFadeIn(binding.activityMonthText, fromRight = true)
+            MotionEffects.slideFadeIn(binding.contributionGridView, fromRight = true)
         }
         binding.activityMonthText.setOnClickListener {
             displayedMonth = YearMonth.now(zone)
             invalidateSnapshots(scrollGrid = true)
             render()
+            MotionEffects.popFeedback(binding.activityMonthText, peakScale = 1.06f)
         }
         binding.toggleGridModeButton.setOnClickListener {
             val nextMode = binding.contributionGridView.toggleDisplayMode(binding.contributionGridScroll)
@@ -154,6 +182,15 @@ class MainActivity : AppCompatActivity() {
         binding.editScheduleRow.setOnClickListener { openMonthScheduleDialog() }
         binding.undoRow.setOnClickListener { onUndoPunch() }
         binding.clearRow.setOnClickListener { confirmClearHistory() }
+    }
+
+    private fun setupMotion() {
+        MotionEffects.attachSpringPress(binding.punchButton)
+        MotionEffects.attachSpringPress(binding.quickOfficeButton)
+        MotionEffects.attachSpringPress(binding.quickRemoteButton)
+        MotionEffects.attachSpringPress(binding.toggleGridModeButton)
+        MotionEffects.enableSmoothLayoutTransitions(binding.todayCardContent)
+        MotionEffects.enableSmoothLayoutTransitions(binding.sessionsContainer)
     }
 
     // ---------------------------------------------------------------- rendering
@@ -193,6 +230,7 @@ class MainActivity : AppCompatActivity() {
             lastHistoryKey = stateStamp
             renderHistory(segments, dayChecks, scheduleOverrides, today, openStart)
         }
+        hasRenderedOnce = true
     }
 
     private fun bindTodayScheduleAndQuickChecks(
@@ -303,6 +341,15 @@ class MainActivity : AppCompatActivity() {
         binding.statusPillText.setTextColor(statusColor)
         binding.statusDot.background = makeTintedDrawable(R.drawable.bg_status_dot, statusColor)
         binding.statusPill.background = makeTintedDrawable(R.drawable.bg_status_pill, pillBgColor)
+
+        if (isIn) {
+            if (statusDotPulseAnimator == null) {
+                statusDotPulseAnimator = MotionEffects.startPulse(binding.statusDot)
+            }
+        } else if (statusDotPulseAnimator != null) {
+            MotionEffects.stopPulse(statusDotPulseAnimator, binding.statusDot)
+            statusDotPulseAnimator = null
+        }
     }
 
     private fun makeTintedDrawable(@DrawableRes resId: Int, color: Int): Drawable {
@@ -330,7 +377,10 @@ class MainActivity : AppCompatActivity() {
             }
             binding.heroCountdownText.setTextColor(successColor)
             binding.countdownRing.setIndicatorColor(successColor)
-            binding.countdownRing.setProgressCompat(RING_STEPS, false)
+            binding.countdownRing.setProgressCompat(RING_STEPS, hasRenderedOnce)
+            if (lastTodayGoalMet == false) {
+                MotionEffects.popIn(binding.goalMetIcon)
+            }
         } else {
             val primaryColor = ContextCompat.getColor(this, R.color.wt_text_primary)
             val secondaryColor = ContextCompat.getColor(this, R.color.wt_text_secondary)
@@ -344,8 +394,9 @@ class MainActivity : AppCompatActivity() {
 
             val remainingSteps = (summary.remainingFraction * RING_STEPS).toInt()
                 .coerceIn(0, RING_STEPS)
-            binding.countdownRing.setProgressCompat(remainingSteps, false)
+            binding.countdownRing.setProgressCompat(remainingSteps, hasRenderedOnce)
         }
+        lastTodayGoalMet = reached
     }
 
     private fun bindMonthlySummary(
@@ -389,7 +440,7 @@ class MainActivity : AppCompatActivity() {
         val reached = monthSummary.isComplete
         val statusColor = ContextCompat.getColor(this, if (reached) R.color.wt_success else R.color.wt_accent)
 
-        binding.monthProgressTrack.setProgressCompat(progress, false)
+        binding.monthProgressTrack.setProgressCompat(progress, hasRenderedOnce)
         binding.monthProgressTrack.setIndicatorColor(statusColor)
 
         val percent = if (monthSummary.goalMillis > 0L) {
@@ -408,12 +459,16 @@ class MainActivity : AppCompatActivity() {
             } else {
                 getString(R.string.goal_reached)
             }
+            if (lastMonthGoalMet == false) {
+                MotionEffects.popIn(binding.monthGoalMetIcon)
+            }
         } else {
             binding.monthGoalMetRow.visibility = View.GONE
             binding.monthRemainingText.visibility = View.VISIBLE
             binding.monthRemainingText.text =
                 getString(R.string.month_remaining, DurationFormat.formatCountdown(monthSummary.remainingMillis))
         }
+        lastMonthGoalMet = reached
     }
 
     private fun bindPunchButton(isIn: Boolean) {
@@ -425,11 +480,23 @@ class MainActivity : AppCompatActivity() {
         val bgColor = ContextCompat.getColor(this, bgColorRes)
         val fgColor = ContextCompat.getColor(this, fgColorRes)
 
+        val stateChanged = lastRenderedIsIn != null && lastRenderedIsIn != isIn
         binding.punchButton.setText(textRes)
         binding.punchButton.setIconResource(iconRes)
-        binding.punchButton.backgroundTintList = ColorStateList.valueOf(bgColor)
+        if (stateChanged) {
+            val oldBg = ContextCompat.getColor(
+                this,
+                if (isIn) R.color.wt_accent else R.color.wt_accent_container
+            )
+            MotionEffects.animateButtonTint(binding.punchButton, oldBg, bgColor)
+            MotionEffects.popFeedback(binding.punchButton, peakScale = 1.03f)
+            MotionEffects.popFeedback(binding.statusPill, peakScale = 1.08f)
+        } else {
+            binding.punchButton.backgroundTintList = ColorStateList.valueOf(bgColor)
+        }
         binding.punchButton.setTextColor(fgColor)
         binding.punchButton.iconTint = ColorStateList.valueOf(fgColor)
+        lastRenderedIsIn = isIn
     }
 
     private fun bindSessions(summary: WorkDaySummary, openStart: Long?, now: Long) {
@@ -740,6 +807,8 @@ class MainActivity : AppCompatActivity() {
                 else -> R.string.snack_marked_remote
             }
             showSnackbar(getString(msgRes))
+            WorkToggleWidget.refreshAll(this)
+            binding.contributionGridView.pulseDate(today)
         } else {
             showError(getString(R.string.error_save_failed))
         }
@@ -752,6 +821,8 @@ class MainActivity : AppCompatActivity() {
         if (repository.removeDayCheck(today)) {
             clearError()
             showSnackbar(getString(R.string.snack_check_removed))
+            WorkToggleWidget.refreshAll(this)
+            binding.contributionGridView.pulseDate(today)
         } else {
             showError(getString(R.string.error_save_failed))
         }
@@ -790,6 +861,7 @@ class MainActivity : AppCompatActivity() {
             invalidateSnapshots()
             startTickerIfActive()
             render()
+            binding.contributionGridView.pulseDate(date)
         }
     }
 
@@ -808,6 +880,7 @@ class MainActivity : AppCompatActivity() {
         MonthScheduleDialog.show(this, repository, displayedMonth) { feedback ->
             clearError()
             showSnackbar(feedback)
+            WorkToggleWidget.refreshAll(this)
             invalidateSnapshots()
             render()
         }

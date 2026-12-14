@@ -138,6 +138,7 @@ object MonthScheduleDialog {
                                 selected.add(date)
                             }
                             styleCell(cell, date)
+                            MotionEffects.popFeedback(cell, peakScale = 1.12f)
                             updateSummary()
                         }
                         cellViews[date] = cell
@@ -173,6 +174,9 @@ object MonthScheduleDialog {
                 selected.addAll(WorkSchedule.defaultOfficeDaysForMonth(yearMonth))
                 for ((date, view) in cellViews) {
                     styleCell(view, date)
+                    if (date in selected) {
+                        MotionEffects.popFeedback(view, peakScale = 1.10f)
+                    }
                 }
                 updateSummary()
             }

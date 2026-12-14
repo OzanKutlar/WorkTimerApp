@@ -45,9 +45,12 @@
             style="@style/Widget.WorkTimer.SectionHeader"
             android:text="@string/section_today" />
 
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.WorkTimer.GroupCard">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/todayCard"
+            style="@style/Widget.WorkTimer.GroupCard">
 
             <LinearLayout
+                android:id="@+id/todayCardContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
@@ -330,7 +333,9 @@
             style="@style/Widget.WorkTimer.SectionHeader"
             android:text="@string/section_activity" />
 
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.WorkTimer.GroupCard">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/activityCard"
+            style="@style/Widget.WorkTimer.GroupCard">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -540,7 +545,9 @@
             style="@style/Widget.WorkTimer.SectionHeader"
             android:text="@string/section_month" />
 
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.WorkTimer.GroupCard">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/monthCard"
+            style="@style/Widget.WorkTimer.GroupCard">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -684,7 +691,9 @@
             style="@style/Widget.WorkTimer.SectionHeader"
             android:text="@string/section_actions" />
 
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.WorkTimer.GroupCard">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/actionsCard"
+            style="@style/Widget.WorkTimer.GroupCard">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -765,7 +774,9 @@
             style="@style/Widget.WorkTimer.SectionHeader"
             android:text="@string/section_history" />
 
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.WorkTimer.GroupCard">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/historyCard"
+            style="@style/Widget.WorkTimer.GroupCard">
 
             <LinearLayout
                 android:layout_width="match_parent"

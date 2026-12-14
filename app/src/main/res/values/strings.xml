@@ -169,5 +169,15 @@
 
     <!-- Home screen widget -->
     <string name="widget_label">Work status</string>
-    <string name="widget_description">Tap to record arriving at or leaving work</string>
+    <string name="widget_description">Adaptive work timer, weekly checks, and quick punch controls</string>
+    <string name="widget_btn_arrive">Arrive</string>
+    <string name="widget_btn_leave">Leave</string>
+    <string name="widget_office_ratio_short">%1$d/%2$d</string>
+    <string name="widget_today_worked_tap">%1$s today · Tap</string>
+    <string name="widget_remote_logged">Remote day · Tap to arrive</string>
+    <string name="widget_wide_subtitle">%1$d/%2$d office · %3$s</string>
+    <string name="widget_month_compact_summary">%1$d/%2$d office · %3$s goal</string>
+    <string name="widget_large_month_summary">%1$d/%2$d office · %3$s / %4$s</string>
+    <string name="widget_sched_office">Office day</string>
+    <string name="widget_sched_remote">Remote day</string>
 </resources>

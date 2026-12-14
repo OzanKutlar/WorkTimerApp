@@ -48,6 +48,11 @@ object DayDetailBottomSheet {
         val dialog = BottomSheetDialog(activity)
         val binding = BottomSheetDayDetailBinding.inflate(LayoutInflater.from(activity))
         dialog.setContentView(binding.root)
+        MotionEffects.attachSpringPress(binding.sheetOfficeButton)
+        MotionEffects.attachSpringPress(binding.sheetRemoteButton)
+        MotionEffects.attachSpringPress(binding.sheetAddSessionButton)
+        MotionEffects.attachSpringPress(binding.sheetQuickFullDayButton)
+        MotionEffects.enableSmoothLayoutTransitions(binding.sheetSessionsContainer)
 
         fun bind() {
             val now = System.currentTimeMillis()
@@ -83,12 +88,14 @@ object DayDetailBottomSheet {
 
             binding.sheetOfficeButton.setOnClickListener {
                 val saved = repository.setDayCheck(date, DayCheckType.OFFICE)
+                MotionEffects.popFeedback(binding.sheetOfficeButton)
                 onChanged(if (saved) activity.getString(R.string.snack_marked_office) else activity.getString(R.string.error_save_failed))
                 bind()
             }
 
             binding.sheetRemoteButton.setOnClickListener {
                 val saved = repository.setDayCheck(date, DayCheckType.REMOTE)
+                MotionEffects.popFeedback(binding.sheetRemoteButton)
                 onChanged(if (saved) activity.getString(R.string.snack_marked_remote) else activity.getString(R.string.error_save_failed))
                 bind()
             }

@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.HorizontalScrollView
+import android.view.animation.OvershootInterpolator
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnPreDraw
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
@@ -66,6 +67,14 @@ class ContributionGridView @JvmOverloads constructor(
     private var monthOriginX: Float = 0f
     private var morphAnimator: ValueAnimator? = null
     private var cachedViewportWidth: Int = 0
+
+    private var pressedDate: LocalDate? = null
+    private var pressScale: Float = 1f
+    private var pressAnimator: ValueAnimator? = null
+
+    private var pulsedDate: LocalDate? = null
+    private var pulseScale: Float = 1f
+    private var pulseAnimator: ValueAnimator? = null
 
     private val density = resources.displayMetrics.density
     private val ghCellSizePx = resources.getDimension(R.dimen.grid_cell_size)
@@ -237,9 +246,39 @@ class ContributionGridView @JvmOverloads constructor(
         return computeGridStart(displayedMonth) to displayedMonth.atEndOfMonth()
     }
 
+    /**
+     * Plays a crisp elastic pop on [date]'s orb/cell to acknowledge a check or session update.
+     */
+    fun pulseDate(date: LocalDate) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        pulseAnimator?.cancel()
+        pulsedDate = date
+        pulseAnimator = ValueAnimator.ofFloat(0.76f, 1.14f, 1f).apply {
+            duration = 320L
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                pulseScale = anim.animatedValue as Float
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    pulseScale = 1f
+                    pulsedDate = null
+                    pulseAnimator = null
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
     override fun onDetachedFromWindow() {
         morphAnimator?.cancel()
         morphAnimator = null
+        pressAnimator?.cancel()
+        pressAnimator = null
+        pulseAnimator?.cancel()
+        pulseAnimator = null
         super.onDetachedFromWindow()
     }
 
@@ -490,7 +529,12 @@ class ContributionGridView @JvmOverloads constructor(
         dayNumberAlpha: Float
     ) {
         val effectiveStatus = status ?: DayVisualStatus.NONE
-        val half = size / 2f
+        var scaleMultiplier = 1f
+        if (date == pressedDate) scaleMultiplier *= pressScale
+        if (date == pulsedDate) scaleMultiplier *= pulseScale
+        val scaledSize = size * scaleMultiplier
+        val scaledRadius = cornerRadius * scaleMultiplier
+        val half = scaledSize / 2f
         cellRect.set(cx - half, cy - half, cx + half, cy + half)
 
         val baseColor = when (effectiveStatus) {
@@ -503,13 +547,13 @@ class ContributionGridView @JvmOverloads constructor(
             DayVisualStatus.NONE -> colorEmpty
         }
         fillPaint.color = scaleAlpha(baseColor, alpha)
-        canvas.drawRoundRect(cellRect, cornerRadius, cornerRadius, fillPaint)
+        canvas.drawRoundRect(cellRect, scaledRadius, scaledRadius, fillPaint)
 
         if (effectiveStatus == DayVisualStatus.SCHEDULED_OFFICE) {
             scheduledStrokePaint.color = scaleAlpha(colorScheduledStroke, alpha)
             val inset = scheduledStrokePaint.strokeWidth / 2f
             cellRect.inset(inset, inset)
-            canvas.drawRoundRect(cellRect, cornerRadius, cornerRadius, scheduledStrokePaint)
+            canvas.drawRoundRect(cellRect, scaledRadius, scaledRadius, scheduledStrokePaint)
             cellRect.inset(-inset, -inset)
         }
 
@@ -517,7 +561,7 @@ class ContributionGridView @JvmOverloads constructor(
             todayStrokePaint.color = scaleAlpha(colorTodayStroke, alpha)
             val inset = todayStrokePaint.strokeWidth / 2f
             cellRect.inset(inset, inset)
-            canvas.drawRoundRect(cellRect, cornerRadius, cornerRadius, todayStrokePaint)
+            canvas.drawRoundRect(cellRect, scaledRadius, scaledRadius, todayStrokePaint)
             cellRect.inset(-inset, -inset)
         }
 
@@ -530,7 +574,7 @@ class ContributionGridView @JvmOverloads constructor(
                 else -> colorLabelPrimary
             }
             dayNumberPaint.color = scaleAlpha(textColor, dayNumberAlpha * alpha)
-            dayNumberPaint.textSize = (size * 0.38f).coerceIn(9f * density, 14f * density)
+            dayNumberPaint.textSize = (scaledSize * 0.38f).coerceIn(8f * density, 15f * density)
             val fm = dayNumberPaint.fontMetrics
             val textY = cy - (fm.ascent + fm.descent) / 2f
             canvas.drawText(date.dayOfMonth.toString(), cx, textY, dayNumberPaint)
@@ -544,12 +588,33 @@ class ContributionGridView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
+                val hit = dateAt(event.x, event.y)
+                if (hit != null) {
+                    animatePress(hit, pressed = true)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (pressedDate != null && (abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop)) {
+                    animatePress(pressedDate, pressed = false)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                if (pressedDate != null) {
+                    animatePress(pressedDate, pressed = false)
+                }
                 return true
             }
 
             MotionEvent.ACTION_UP -> {
                 val movedX = abs(event.x - downX)
                 val movedY = abs(event.y - downY)
+                if (pressedDate != null) {
+                    animatePress(pressedDate, pressed = false)
+                }
                 if (movedX <= touchSlop && movedY <= touchSlop) {
                     val tappedDate = dateAt(event.x, event.y)
                     if (tappedDate != null) {
@@ -561,6 +626,40 @@ class ContributionGridView @JvmOverloads constructor(
             }
         }
         return super.onTouchEvent(event)
+    }
+
+    private fun animatePress(target: LocalDate?, pressed: Boolean) {
+        if (target == null) return
+        pressAnimator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            pressedDate = if (pressed) target else null
+            pressScale = if (pressed) 0.86f else 1f
+            invalidate()
+            return
+        }
+        if (pressed) {
+            pressedDate = target
+        }
+        val endScale = if (pressed) 0.85f else 1f
+        pressAnimator = ValueAnimator.ofFloat(pressScale, endScale).apply {
+            duration = if (pressed) 85L else 200L
+            interpolator = if (pressed) FastOutSlowInInterpolator() else OvershootInterpolator(2.0f)
+            addUpdateListener { anim ->
+                pressScale = anim.animatedValue as Float
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!pressed) {
+                        pressedDate = null
+                        pressScale = 1f
+                    }
+                    pressAnimator = null
+                    invalidate()
+                }
+            })
+            start()
+        }
     }
 
     override fun performClick(): Boolean {
