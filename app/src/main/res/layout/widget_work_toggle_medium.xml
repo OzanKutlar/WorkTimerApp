@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tier 4: Medium 2x2 square widget with live timer, 7.5h progress bar, monthly ratio, and punch CTA. -->
+<!-- Tier 5: Medium 2x2 square widget with large 26sp live timer, 7.5h bar, and punch CTA. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetRoot"
     android:layout_width="match_parent"
@@ -14,7 +14,6 @@
         android:orientation="vertical"
         android:padding="14dp">
 
-        <!-- Top stats area (taps to open app) -->
         <LinearLayout
             android:id="@+id/widgetInfoArea"
             android:layout_width="match_parent"
@@ -31,8 +30,8 @@
 
                 <ImageView
                     android:id="@+id/widgetStatusDot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/bg_widget_dot_out" />
 
@@ -40,12 +39,12 @@
                     android:id="@+id/widgetStatusText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="7dp"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/widget_out_of_work"
                     android:textColor="@color/wt_text_secondary"
-                    android:textSize="12sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -55,7 +54,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/wt_text_primary"
-                android:textSize="22sp"
+                android:textSize="26sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
@@ -67,15 +66,15 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/wt_text_primary"
-                android:textSize="22sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/widgetProgressBar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
-                android:layout_marginTop="6dp"
+                android:layout_height="7dp"
+                android:layout_marginTop="7dp"
                 android:max="1000"
                 android:progress="0"
                 android:progressDrawable="@drawable/bg_widget_progress" />
@@ -84,25 +83,24 @@
                 android:id="@+id/widgetSubtitleText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="6dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/wt_text_secondary"
-                android:textSize="11sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Bottom full-width punch CTA -->
         <TextView
             android:id="@+id/widgetPunchBtn"
             android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:layout_marginTop="6dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_widget_btn_out"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/widget_btn_arrive"
             android:textColor="@color/wt_accent_on"
-            android:textSize="13sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 

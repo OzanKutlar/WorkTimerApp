@@ -24,14 +24,14 @@ import me.Integer.WorkTimer.data.WorkPunchRepository
 import me.Integer.WorkTimer.util.DurationFormat
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
- * Adaptive 5-tier resizeable home screen widget:
- * - 1x1 Compact: status dot + In/Out + compact worked duration (tap toggles punch)
- * - 2x1 Standard: status + live Chronometer + monthly office ratio (tap toggles punch)
- * - 3x1 / 4x1 Wide: live timer + schedule/office summary + Arrive/Leave & Remote buttons
- * - 2x2 Medium: large live Chronometer + 7.5h progress bar + monthly ratio + punch CTA
- * - 3x2+ Large: live timer + 7.5h progress bar + 7-day Mon..Sun activity strip + Punch & Remote CTAs
+ * Adaptive 9-tier home screen widget modular across both width (1-4 cols) and height (1-4+ rows):
+ * - 1x1 Compact, 1x2 Tall Narrow
+ * - 2x1 Standard, 2x2 Medium, 2x3 Medium Tall
+ * - 3x1 Wide, 3x2 Large, 3x3 X-Large Dashboard, 3x4+ Full Monthly Orb Calendar
  */
 class WorkToggleWidget : AppWidgetProvider() {
 
@@ -99,19 +99,28 @@ class WorkToggleWidget : AppWidgetProvider() {
         const val ACTION_TOGGLE_REMOTE = "me.Integer.WorkTimer.action.TOGGLE_REMOTE"
         private const val EXTRA_WIDGET_ID = "appWidgetId"
 
+        private val SHORT_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
+        private val MONTH_HEADER_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+
         private val DAY_ORB_IDS = intArrayOf(
-            R.id.widgetDayOrb0,
-            R.id.widgetDayOrb1,
-            R.id.widgetDayOrb2,
-            R.id.widgetDayOrb3,
-            R.id.widgetDayOrb4,
-            R.id.widgetDayOrb5,
-            R.id.widgetDayOrb6
+            R.id.widgetDayOrb0, R.id.widgetDayOrb1, R.id.widgetDayOrb2, R.id.widgetDayOrb3,
+            R.id.widgetDayOrb4, R.id.widgetDayOrb5, R.id.widgetDayOrb6
         )
 
-        /**
-         * Repaints every placed instance of [WorkToggleWidget].
-         */
+        private val CAL_ROW_IDS = intArrayOf(
+            R.id.widgetCalRow0, R.id.widgetCalRow1, R.id.widgetCalRow2,
+            R.id.widgetCalRow3, R.id.widgetCalRow4, R.id.widgetCalRow5
+        )
+
+        private val CAL_CELL_IDS = intArrayOf(
+            R.id.widgetCalCell0, R.id.widgetCalCell1, R.id.widgetCalCell2, R.id.widgetCalCell3, R.id.widgetCalCell4, R.id.widgetCalCell5, R.id.widgetCalCell6,
+            R.id.widgetCalCell7, R.id.widgetCalCell8, R.id.widgetCalCell9, R.id.widgetCalCell10, R.id.widgetCalCell11, R.id.widgetCalCell12, R.id.widgetCalCell13,
+            R.id.widgetCalCell14, R.id.widgetCalCell15, R.id.widgetCalCell16, R.id.widgetCalCell17, R.id.widgetCalCell18, R.id.widgetCalCell19, R.id.widgetCalCell20,
+            R.id.widgetCalCell21, R.id.widgetCalCell22, R.id.widgetCalCell23, R.id.widgetCalCell24, R.id.widgetCalCell25, R.id.widgetCalCell26, R.id.widgetCalCell27,
+            R.id.widgetCalCell28, R.id.widgetCalCell29, R.id.widgetCalCell30, R.id.widgetCalCell31, R.id.widgetCalCell32, R.id.widgetCalCell33, R.id.widgetCalCell34,
+            R.id.widgetCalCell35, R.id.widgetCalCell36, R.id.widgetCalCell37, R.id.widgetCalCell38, R.id.widgetCalCell39, R.id.widgetCalCell40, R.id.widgetCalCell41
+        )
+
         fun refreshAll(context: Context) {
             val appContext = context.applicationContext
             val manager = AppWidgetManager.getInstance(appContext)
@@ -159,16 +168,24 @@ class WorkToggleWidget : AppWidgetProvider() {
         ): RemoteViews {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val mapping = mapOf(
-                    SizeF(WidgetSnapshot.COMPACT_W_DP, WidgetSnapshot.COMPACT_H_DP) to
+                    SizeF(WidgetSnapshot.COL1_W_DP, WidgetSnapshot.ROW1_H_DP) to
                         buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.COMPACT_1X1),
-                    SizeF(WidgetSnapshot.STANDARD_W_DP, WidgetSnapshot.STANDARD_H_DP) to
+                    SizeF(WidgetSnapshot.COL1_W_DP, WidgetSnapshot.ROW2_H_DP) to
+                        buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.TALL_NARROW_1X2),
+                    SizeF(WidgetSnapshot.COL2_W_DP, WidgetSnapshot.ROW1_H_DP) to
                         buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.STANDARD_2X1),
-                    SizeF(WidgetSnapshot.WIDE_W_DP, WidgetSnapshot.WIDE_H_DP) to
+                    SizeF(WidgetSnapshot.COL3_W_DP, WidgetSnapshot.ROW1_H_DP) to
                         buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.WIDE_3X1),
-                    SizeF(WidgetSnapshot.MEDIUM_W_DP, WidgetSnapshot.MEDIUM_H_DP) to
+                    SizeF(WidgetSnapshot.COL2_W_DP, WidgetSnapshot.ROW2_H_DP) to
                         buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.MEDIUM_2X2),
-                    SizeF(WidgetSnapshot.LARGE_W_DP, WidgetSnapshot.LARGE_H_DP) to
-                        buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.LARGE_3X2)
+                    SizeF(WidgetSnapshot.COL2_W_DP, WidgetSnapshot.ROW3_H_DP) to
+                        buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.MEDIUM_TALL_2X3),
+                    SizeF(WidgetSnapshot.COL3_W_DP, WidgetSnapshot.ROW2_H_DP) to
+                        buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.LARGE_3X2),
+                    SizeF(WidgetSnapshot.COL3_W_DP, WidgetSnapshot.ROW3_H_DP) to
+                        buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.XLARGE_3X3),
+                    SizeF(WidgetSnapshot.COL3_W_DP, WidgetSnapshot.ROW4_H_DP) to
+                        buildTierViews(context, appWidgetId, snapshot, WidgetSizeTier.FULL_3X4)
                 )
                 return RemoteViews(mapping)
             }
@@ -188,18 +205,18 @@ class WorkToggleWidget : AppWidgetProvider() {
         ): RemoteViews {
             return when (tier) {
                 WidgetSizeTier.COMPACT_1X1 -> bindCompact(context, appWidgetId, snapshot)
+                WidgetSizeTier.TALL_NARROW_1X2 -> bindNarrowTall(context, appWidgetId, snapshot)
                 WidgetSizeTier.STANDARD_2X1 -> bindStandard(context, appWidgetId, snapshot)
                 WidgetSizeTier.WIDE_3X1 -> bindWide(context, appWidgetId, snapshot)
                 WidgetSizeTier.MEDIUM_2X2 -> bindMedium(context, appWidgetId, snapshot)
+                WidgetSizeTier.MEDIUM_TALL_2X3 -> bindMediumTall(context, appWidgetId, snapshot)
                 WidgetSizeTier.LARGE_3X2 -> bindLarge(context, appWidgetId, snapshot)
+                WidgetSizeTier.XLARGE_3X3 -> bindXLarge(context, appWidgetId, snapshot)
+                WidgetSizeTier.FULL_3X4 -> bindFull(context, appWidgetId, snapshot)
             }
         }
 
-        private fun bindCompact(
-            context: Context,
-            appWidgetId: Int,
-            snapshot: WidgetSnapshot
-        ): RemoteViews {
+        private fun bindCompact(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
             return RemoteViews(context.packageName, R.layout.widget_work_toggle_compact).apply {
                 bindCardChrome(this, snapshot.isIn)
                 setTextViewText(
@@ -209,18 +226,50 @@ class WorkToggleWidget : AppWidgetProvider() {
                 val sub = when {
                     snapshot.todaySummary.totalMillis > 0L -> DurationFormat.formatDuration(snapshot.todaySummary.totalMillis)
                     snapshot.isTodayRemoteChecked -> context.getString(R.string.check_remote)
-                    else -> context.getString(R.string.widget_office_ratio_short, snapshot.monthSummary.officeDaysCompleted, snapshot.monthSummary.officeDaysGoal)
+                    else -> context.getString(
+                        R.string.widget_office_ratio_short,
+                        snapshot.monthSummary.officeDaysCompleted,
+                        snapshot.monthSummary.officeDaysGoal
+                    )
                 }
                 setTextViewText(R.id.widgetCompactSubText, sub)
                 setOnClickPendingIntent(R.id.widgetRoot, togglePunchIntent(context, appWidgetId))
             }
         }
 
-        private fun bindStandard(
-            context: Context,
-            appWidgetId: Int,
-            snapshot: WidgetSnapshot
-        ): RemoteViews {
+        private fun bindNarrowTall(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
+            return RemoteViews(context.packageName, R.layout.widget_work_toggle_narrow_tall).apply {
+                bindCardChrome(this, snapshot.isIn)
+                setTextViewText(
+                    R.id.widgetStatusShortText,
+                    context.getString(if (snapshot.isIn) R.string.widget_at_work_short else R.string.widget_out_of_work_short)
+                )
+                val fallback = if (snapshot.todaySummary.totalMillis > 0L) {
+                    DurationFormat.formatDuration(snapshot.todaySummary.totalMillis)
+                } else if (snapshot.isTodayRemoteChecked) {
+                    context.getString(R.string.check_remote)
+                } else {
+                    "0m"
+                }
+                bindTimerPair(this, snapshot, fallback)
+                setTextViewText(
+                    R.id.widgetOfficeRatioText,
+                    context.getString(
+                        R.string.widget_office_ratio_short,
+                        snapshot.monthSummary.officeDaysCompleted,
+                        snapshot.monthSummary.officeDaysGoal
+                    )
+                )
+                bindPunchButton(context, this, snapshot.isIn, compactLabel = true)
+                bindRemoteButton(context, this, snapshot.isTodayRemoteChecked)
+
+                setOnClickPendingIntent(R.id.widgetInfoArea, openAppIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetPunchBtn, togglePunchIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetRemoteBtn, toggleRemoteIntent(context, appWidgetId))
+            }
+        }
+
+        private fun bindStandard(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
             return RemoteViews(context.packageName, R.layout.widget_work_toggle).apply {
                 bindCardChrome(this, snapshot.isIn)
                 setTextViewText(
@@ -235,7 +284,7 @@ class WorkToggleWidget : AppWidgetProvider() {
                         snapshot.monthSummary.officeDaysGoal
                     )
                 )
-                val fallbackText = when {
+                val fallback = when {
                     snapshot.todaySummary.totalMillis > 0L -> context.getString(
                         R.string.widget_today_worked_tap,
                         DurationFormat.formatDuration(snapshot.todaySummary.totalMillis)
@@ -243,24 +292,20 @@ class WorkToggleWidget : AppWidgetProvider() {
                     snapshot.isTodayRemoteChecked -> context.getString(R.string.widget_remote_logged)
                     else -> context.getString(R.string.widget_tap_to_arrive)
                 }
-                bindTimerPair(this, snapshot, fallbackText)
+                bindTimerPair(this, snapshot, fallback)
                 setOnClickPendingIntent(R.id.widgetRoot, togglePunchIntent(context, appWidgetId))
             }
         }
 
-        private fun bindWide(
-            context: Context,
-            appWidgetId: Int,
-            snapshot: WidgetSnapshot
-        ): RemoteViews {
+        private fun bindWide(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
             return RemoteViews(context.packageName, R.layout.widget_work_toggle_wide).apply {
                 bindCardChrome(this, snapshot.isIn)
-                val fallbackText = when {
+                val fallback = when {
                     snapshot.todaySummary.totalMillis > 0L -> DurationFormat.formatDuration(snapshot.todaySummary.totalMillis)
                     snapshot.isTodayRemoteChecked -> context.getString(R.string.check_remote)
                     else -> context.getString(R.string.widget_out_of_work)
                 }
-                bindTimerPair(this, snapshot, fallbackText)
+                bindTimerPair(this, snapshot, fallback)
                 setTextViewText(
                     R.id.widgetSubtitleText,
                     context.getString(
@@ -279,25 +324,14 @@ class WorkToggleWidget : AppWidgetProvider() {
             }
         }
 
-        private fun bindMedium(
-            context: Context,
-            appWidgetId: Int,
-            snapshot: WidgetSnapshot
-        ): RemoteViews {
+        private fun bindMedium(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
             return RemoteViews(context.packageName, R.layout.widget_work_toggle_medium).apply {
                 bindCardChrome(this, snapshot.isIn)
                 setTextViewText(
                     R.id.widgetStatusText,
                     context.getString(if (snapshot.isIn) R.string.widget_at_work else R.string.widget_out_of_work)
                 )
-                val fallbackText = if (snapshot.todaySummary.totalMillis > 0L) {
-                    DurationFormat.formatDuration(snapshot.todaySummary.totalMillis)
-                } else if (snapshot.isTodayRemoteChecked) {
-                    context.getString(R.string.check_remote)
-                } else {
-                    "0m"
-                }
-                bindTimerPair(this, snapshot, fallbackText)
+                bindTimerPair(this, snapshot, primaryFallbackTimer(context, snapshot))
                 setProgressBar(R.id.widgetProgressBar, 1000, snapshot.todayProgressPermille, false)
                 setTextViewText(
                     R.id.widgetSubtitleText,
@@ -315,25 +349,53 @@ class WorkToggleWidget : AppWidgetProvider() {
             }
         }
 
-        private fun bindLarge(
-            context: Context,
-            appWidgetId: Int,
-            snapshot: WidgetSnapshot
-        ): RemoteViews {
+        private fun bindMediumTall(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
+            return RemoteViews(context.packageName, R.layout.widget_work_toggle_medium_tall).apply {
+                bindCardChrome(this, snapshot.isIn)
+                setTextViewText(
+                    R.id.widgetStatusText,
+                    context.getString(if (snapshot.isIn) R.string.widget_at_work else R.string.widget_out_of_work)
+                )
+                setTextViewText(R.id.widgetScheduleText, scheduleShortLabel(context, snapshot.todayScheduled))
+                bindTimerPair(this, snapshot, primaryFallbackTimer(context, snapshot))
+                setTextViewText(
+                    R.id.widgetTodayLabelText,
+                    context.getString(
+                        R.string.widget_today_of_goal,
+                        DurationFormat.formatCompactGoal(snapshot.todaySummary.goalMillis)
+                    )
+                )
+                setProgressBar(R.id.widgetProgressBar, 1000, snapshot.todayProgressPermille, false)
+                setTextViewText(
+                    R.id.widgetMonthLabelText,
+                    context.getString(
+                        R.string.widget_large_month_summary,
+                        snapshot.monthSummary.officeDaysCompleted,
+                        snapshot.monthSummary.officeDaysGoal,
+                        DurationFormat.formatDuration(snapshot.monthSummary.totalMillis),
+                        DurationFormat.formatCompactGoal(snapshot.monthSummary.goalMillis)
+                    )
+                )
+                setProgressBar(R.id.widgetMonthProgressBar, 1000, snapshot.monthProgressPermille, false)
+                setTextViewText(R.id.widgetNextOfficeText, nextOfficeLabel(context, snapshot))
+
+                bindPunchButton(context, this, snapshot.isIn)
+                bindRemoteButton(context, this, snapshot.isTodayRemoteChecked)
+
+                setOnClickPendingIntent(R.id.widgetInfoArea, openAppIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetPunchBtn, togglePunchIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetRemoteBtn, toggleRemoteIntent(context, appWidgetId))
+            }
+        }
+
+        private fun bindLarge(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
             return RemoteViews(context.packageName, R.layout.widget_work_toggle_large).apply {
                 bindCardChrome(this, snapshot.isIn)
                 setTextViewText(
                     R.id.widgetStatusText,
                     context.getString(if (snapshot.isIn) R.string.widget_at_work else R.string.widget_out_of_work)
                 )
-                val fallbackText = if (snapshot.todaySummary.totalMillis > 0L) {
-                    DurationFormat.formatDuration(snapshot.todaySummary.totalMillis)
-                } else if (snapshot.isTodayRemoteChecked) {
-                    context.getString(R.string.check_remote)
-                } else {
-                    "0m"
-                }
-                bindTimerPair(this, snapshot, fallbackText)
+                bindTimerPair(this, snapshot, primaryFallbackTimer(context, snapshot))
                 setProgressBar(R.id.widgetProgressBar, 1000, snapshot.todayProgressPermille, false)
                 setTextViewText(
                     R.id.widgetSubtitleText,
@@ -346,20 +408,166 @@ class WorkToggleWidget : AppWidgetProvider() {
                     )
                 )
                 setTextViewText(R.id.widgetScheduleText, scheduleShortLabel(context, snapshot.todayScheduled))
-
-                val weekCount = minOf(snapshot.currentWeek.size, DAY_ORB_IDS.size)
-                var i = 0
-                while (i < weekCount) {
-                    setImageViewResource(DAY_ORB_IDS[i], orbDrawableFor(snapshot.currentWeek[i].status))
-                    i++
-                }
-
+                bindWeekOrbStrip(this, snapshot)
                 bindPunchButton(context, this, snapshot.isIn)
                 bindRemoteButton(context, this, snapshot.isTodayRemoteChecked)
 
                 setOnClickPendingIntent(R.id.widgetInfoArea, openAppIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widgetPunchBtn, togglePunchIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widgetRemoteBtn, toggleRemoteIntent(context, appWidgetId))
+            }
+        }
+
+        private fun bindXLarge(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
+            return RemoteViews(context.packageName, R.layout.widget_work_toggle_xlarge).apply {
+                bindCardChrome(this, snapshot.isIn)
+                setTextViewText(
+                    R.id.widgetStatusText,
+                    context.getString(if (snapshot.isIn) R.string.widget_at_work else R.string.widget_out_of_work)
+                )
+                setTextViewText(R.id.widgetScheduleText, scheduleShortLabel(context, snapshot.todayScheduled))
+                bindTimerPair(this, snapshot, primaryFallbackTimer(context, snapshot))
+                setTextViewText(
+                    R.id.widgetTodayLabelText,
+                    context.getString(
+                        R.string.widget_today_of_goal,
+                        DurationFormat.formatCompactGoal(snapshot.todaySummary.goalMillis)
+                    )
+                )
+                setProgressBar(R.id.widgetProgressBar, 1000, snapshot.todayProgressPermille, false)
+                setTextViewText(
+                    R.id.widgetMonthLabelText,
+                    context.getString(
+                        R.string.widget_month_office_remote,
+                        snapshot.monthSummary.officeDaysCompleted,
+                        snapshot.monthSummary.officeDaysGoal,
+                        snapshot.monthSummary.remoteDays
+                    )
+                )
+                setTextViewText(
+                    R.id.widgetMonthHoursText,
+                    context.getString(
+                        R.string.widget_hours_ratio,
+                        DurationFormat.formatDuration(snapshot.monthSummary.totalMillis),
+                        DurationFormat.formatCompactGoal(snapshot.monthSummary.goalMillis)
+                    )
+                )
+                setProgressBar(R.id.widgetMonthProgressBar, 1000, snapshot.monthProgressPermille, false)
+                setTextViewText(R.id.widgetNextOfficeText, nextOfficeLabel(context, snapshot))
+
+                bindWeekOrbStrip(this, snapshot)
+                bindPunchButton(context, this, snapshot.isIn)
+                bindRemoteButton(context, this, snapshot.isTodayRemoteChecked)
+
+                setOnClickPendingIntent(R.id.widgetInfoArea, openAppIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetPunchBtn, togglePunchIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetRemoteBtn, toggleRemoteIntent(context, appWidgetId))
+            }
+        }
+
+        private fun bindFull(context: Context, appWidgetId: Int, snapshot: WidgetSnapshot): RemoteViews {
+            return RemoteViews(context.packageName, R.layout.widget_work_toggle_full).apply {
+                bindCardChrome(this, snapshot.isIn)
+                setTextViewText(
+                    R.id.widgetStatusText,
+                    context.getString(if (snapshot.isIn) R.string.widget_at_work else R.string.widget_out_of_work)
+                )
+                bindTimerPair(this, snapshot, primaryFallbackTimer(context, snapshot))
+                setProgressBar(R.id.widgetProgressBar, 1000, snapshot.todayProgressPermille, false)
+                setTextViewText(
+                    R.id.widgetMonthLabelText,
+                    context.getString(
+                        R.string.widget_month_office_remote,
+                        snapshot.monthSummary.officeDaysCompleted,
+                        snapshot.monthSummary.officeDaysGoal,
+                        snapshot.monthSummary.remoteDays
+                    )
+                )
+                setTextViewText(
+                    R.id.widgetMonthHoursText,
+                    context.getString(
+                        R.string.widget_hours_ratio,
+                        DurationFormat.formatDuration(snapshot.monthSummary.totalMillis),
+                        DurationFormat.formatCompactGoal(snapshot.monthSummary.goalMillis)
+                    )
+                )
+                setProgressBar(R.id.widgetMonthProgressBar, 1000, snapshot.monthProgressPermille, false)
+                setTextViewText(R.id.widgetCalMonthHeader, snapshot.monthSummary.yearMonth.format(MONTH_HEADER_FORMAT))
+
+                bindFullMonthCalendar(context, this, snapshot)
+                bindPunchButton(context, this, snapshot.isIn)
+                bindRemoteButton(context, this, snapshot.isTodayRemoteChecked)
+
+                setOnClickPendingIntent(R.id.widgetInfoArea, openAppIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetPunchBtn, togglePunchIntent(context, appWidgetId))
+                setOnClickPendingIntent(R.id.widgetRemoteBtn, toggleRemoteIntent(context, appWidgetId))
+            }
+        }
+
+        private fun bindWeekOrbStrip(views: RemoteViews, snapshot: WidgetSnapshot) {
+            val count = minOf(snapshot.currentWeek.size, DAY_ORB_IDS.size)
+            var i = 0
+            while (i < count) {
+                val day = snapshot.currentWeek[i]
+                views.setImageViewResource(DAY_ORB_IDS[i], orbDrawableFor(day.status, day.isToday))
+                i++
+            }
+        }
+
+        private fun bindFullMonthCalendar(context: Context, views: RemoteViews, snapshot: WidgetSnapshot) {
+            val onSolid = ContextCompat.getColor(context, R.color.wt_accent_on)
+            val textPrimary = ContextCompat.getColor(context, R.color.wt_text_primary)
+            val textSecondary = ContextCompat.getColor(context, R.color.wt_text_secondary)
+
+            var row = 0
+            while (row < CAL_ROW_IDS.size) {
+                val visible = row < snapshot.monthWeekRows
+                views.setViewVisibility(CAL_ROW_IDS[row], if (visible) View.VISIBLE else View.GONE)
+                row++
+            }
+
+            val blanks = snapshot.monthLeadingBlanks
+            val totalDays = snapshot.monthDays.size
+            val activeCells = snapshot.monthWeekRows * 7
+            var slot = 0
+            while (slot < activeCells && slot < CAL_CELL_IDS.size) {
+                val cellId = CAL_CELL_IDS[slot]
+                val dayIdx = slot - blanks
+                if (dayIdx in 0 until totalDays) {
+                    val day = snapshot.monthDays[dayIdx]
+                    views.setViewVisibility(cellId, View.VISIBLE)
+                    views.setTextViewText(cellId, day.date.dayOfMonth.toString())
+                    views.setInt(cellId, "setBackgroundResource", orbDrawableFor(day.status, day.isToday))
+                    val color = when (day.status) {
+                        DayVisualStatus.OFFICE_COMPLETE,
+                        DayVisualStatus.OFFICE_HIGH,
+                        DayVisualStatus.REMOTE -> onSolid
+                        DayVisualStatus.WEEKEND -> textSecondary
+                        else -> textPrimary
+                    }
+                    views.setTextColor(cellId, color)
+                } else {
+                    views.setViewVisibility(cellId, View.INVISIBLE)
+                    views.setTextViewText(cellId, "")
+                }
+                slot++
+            }
+        }
+
+        private fun primaryFallbackTimer(context: Context, snapshot: WidgetSnapshot): String {
+            return when {
+                snapshot.todaySummary.totalMillis > 0L -> DurationFormat.formatDuration(snapshot.todaySummary.totalMillis)
+                snapshot.isTodayRemoteChecked -> context.getString(R.string.check_remote)
+                else -> "0m"
+            }
+        }
+
+        private fun nextOfficeLabel(context: Context, snapshot: WidgetSnapshot): String {
+            val next = snapshot.nextOfficeDay
+            return if (next != null) {
+                context.getString(R.string.widget_next_office_short, next.format(SHORT_DATE_FORMAT))
+            } else {
+                context.getString(R.string.month_all_office_done)
             }
         }
 
@@ -390,16 +598,24 @@ class WorkToggleWidget : AppWidgetProvider() {
             }
         }
 
-        private fun bindPunchButton(context: Context, views: RemoteViews, isIn: Boolean) {
+        private fun bindPunchButton(
+            context: Context,
+            views: RemoteViews,
+            isIn: Boolean,
+            compactLabel: Boolean = false
+        ) {
             views.setInt(
                 R.id.widgetPunchBtn,
                 "setBackgroundResource",
                 if (isIn) R.drawable.bg_widget_btn_in else R.drawable.bg_widget_btn_out
             )
-            views.setTextViewText(
-                R.id.widgetPunchBtn,
-                context.getString(if (isIn) R.string.widget_btn_leave else R.string.widget_btn_arrive)
-            )
+            val labelRes = when {
+                compactLabel && isIn -> R.string.widget_btn_out_short
+                compactLabel -> R.string.widget_btn_in_short
+                isIn -> R.string.widget_btn_leave
+                else -> R.string.widget_btn_arrive
+            }
+            views.setTextViewText(R.id.widgetPunchBtn, context.getString(labelRes))
             views.setTextColor(
                 R.id.widgetPunchBtn,
                 ContextCompat.getColor(
@@ -433,7 +649,18 @@ class WorkToggleWidget : AppWidgetProvider() {
         }
 
         @DrawableRes
-        private fun orbDrawableFor(status: DayVisualStatus): Int {
+        private fun orbDrawableFor(status: DayVisualStatus, isToday: Boolean): Int {
+            if (isToday) {
+                return when (status) {
+                    DayVisualStatus.OFFICE_COMPLETE,
+                    DayVisualStatus.OFFICE_HIGH,
+                    DayVisualStatus.OFFICE_LOW -> R.drawable.bg_widget_orb_today_office
+                    DayVisualStatus.REMOTE -> R.drawable.bg_widget_orb_today_remote
+                    DayVisualStatus.SCHEDULED_OFFICE -> R.drawable.bg_widget_orb_today_scheduled
+                    DayVisualStatus.WEEKEND,
+                    DayVisualStatus.NONE -> R.drawable.bg_widget_orb_today_empty
+                }
+            }
             return when (status) {
                 DayVisualStatus.OFFICE_COMPLETE -> R.drawable.bg_widget_orb_office
                 DayVisualStatus.OFFICE_HIGH,

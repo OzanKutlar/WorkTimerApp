@@ -298,16 +298,20 @@ class WorkScheduleAndChecksTest {
     // --------------------------------------------------------- widget
 
     @Test
-    fun widgetSizeTierSelectsAllFiveDistinctBuckets() {
+    fun widgetSizeTierSelectsAllNineWidthAndHeightBuckets() {
         assertEquals(WidgetSizeTier.COMPACT_1X1, WidgetSnapshot.selectTier(60, 60))
+        assertEquals(WidgetSizeTier.TALL_NARROW_1X2, WidgetSnapshot.selectTier(60, 130))
         assertEquals(WidgetSizeTier.STANDARD_2X1, WidgetSnapshot.selectTier(130, 60))
         assertEquals(WidgetSizeTier.WIDE_3X1, WidgetSnapshot.selectTier(210, 60))
-        assertEquals(WidgetSizeTier.MEDIUM_2X2, WidgetSnapshot.selectTier(140, 120))
+        assertEquals(WidgetSizeTier.MEDIUM_2X2, WidgetSnapshot.selectTier(140, 130))
+        assertEquals(WidgetSizeTier.MEDIUM_TALL_2X3, WidgetSnapshot.selectTier(140, 200))
         assertEquals(WidgetSizeTier.LARGE_3X2, WidgetSnapshot.selectTier(220, 130))
+        assertEquals(WidgetSizeTier.XLARGE_3X3, WidgetSnapshot.selectTier(220, 200))
+        assertEquals(WidgetSizeTier.FULL_3X4, WidgetSnapshot.selectTier(220, 280))
     }
 
     @Test
-    fun widgetSnapshotBuildsSevenDayWeekStripAndRemoteState() {
+    fun widgetSnapshotBuildsSevenDayStripAndFullMonthCalendarData() {
         // Wed 2026-02-04 is Week 1 scheduled office; Tue 2026-02-03 marked remote
         val today = LocalDate.of(2026, 2, 4)
         val now = millis(2026, 2, 4, 12, 45)
@@ -319,11 +323,19 @@ class WorkScheduleAndChecksTest {
         assertEquals(500, snap.todayProgressPermille)
         assertEquals(1, snap.monthSummary.officeDaysCompleted)
         assertEquals(6, snap.monthSummary.officeDaysGoal)
+        assertEquals(LocalDate.of(2026, 2, 5), snap.nextOfficeDay)
         assertEquals(7, snap.currentWeek.size)
         assertEquals(LocalDate.of(2026, 2, 2), snap.currentWeek[0].date)
         assertEquals(DayVisualStatus.REMOTE, snap.currentWeek[1].status)
         assertEquals(DayVisualStatus.OFFICE_HIGH, snap.currentWeek[2].status)
         assertTrue(snap.currentWeek[2].isToday)
         assertEquals(DayVisualStatus.SCHEDULED_OFFICE, snap.currentWeek[3].status)
+
+        // Feb 2026 starts Sunday Feb 1 (6 leading Mon..Sat blanks, 28 days -> 5 rows)
+        assertEquals(6, snap.monthLeadingBlanks)
+        assertEquals(5, snap.monthWeekRows)
+        assertEquals(28, snap.monthDays.size)
+        assertEquals(LocalDate.of(2026, 2, 1), snap.monthDays[0].date)
+        assertTrue(snap.monthDays[3].isToday)
     }
 }

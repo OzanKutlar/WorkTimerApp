@@ -16,18 +16,22 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * Responsive layout buckets for [WorkToggleWidget].
+ * 9-tier width x height responsive layout matrix for [WorkToggleWidget].
  */
 enum class WidgetSizeTier {
     COMPACT_1X1,
+    TALL_NARROW_1X2,
     STANDARD_2X1,
     WIDE_3X1,
     MEDIUM_2X2,
-    LARGE_3X2
+    MEDIUM_TALL_2X3,
+    LARGE_3X2,
+    XLARGE_3X3,
+    FULL_3X4
 }
 
 /**
- * Single day slot in the widget's 7-day (Mon..Sun) current-week strip.
+ * Single day slot in the widget's 7-day week strip or full current-month orb calendar.
  */
 data class WidgetWeekDay(
     val date: LocalDate,
@@ -36,7 +40,7 @@ data class WidgetWeekDay(
 )
 
 /**
- * Pure-Kotlin snapshot of everything [WorkToggleWidget] needs to render any size tier.
+ * Pure-Kotlin snapshot of everything [WorkToggleWidget] needs to render any of its 9 size tiers.
  */
 data class WidgetSnapshot(
     val isIn: Boolean,
@@ -46,38 +50,57 @@ data class WidgetSnapshot(
     val todayScheduled: ScheduledDayType,
     val isTodayRemoteChecked: Boolean,
     val weekIndexInMonth: Int,
-    val currentWeek: List<WidgetWeekDay>
+    val nextOfficeDay: LocalDate?,
+    val currentWeek: List<WidgetWeekDay>,
+    val monthLeadingBlanks: Int,
+    val monthWeekRows: Int,
+    val monthDays: List<WidgetWeekDay>
 ) {
     val todayProgressPermille: Int
         get() = (todaySummary.progressFraction * 1000f).toInt().coerceIn(0, 1000)
 
+    val monthProgressPermille: Int
+        get() = (monthSummary.progressFraction * 1000f).toInt().coerceIn(0, 1000)
+
     companion object {
-        const val COMPACT_W_DP: Float = 40f
-        const val COMPACT_H_DP: Float = 40f
-        const val STANDARD_W_DP: Float = 110f
-        const val STANDARD_H_DP: Float = 40f
-        const val WIDE_W_DP: Float = 180f
-        const val WIDE_H_DP: Float = 40f
-        const val MEDIUM_W_DP: Float = 110f
-        const val MEDIUM_H_DP: Float = 100f
-        const val LARGE_W_DP: Float = 180f
-        const val LARGE_H_DP: Float = 100f
+        const val COL1_W_DP: Float = 40f
+        const val COL2_W_DP: Float = 110f
+        const val COL3_W_DP: Float = 180f
+
+        const val ROW1_H_DP: Float = 40f
+        const val ROW2_H_DP: Float = 105f
+        const val ROW3_H_DP: Float = 175f
+        const val ROW4_H_DP: Float = 250f
 
         /**
          * Selects the appropriate [WidgetSizeTier] for legacy options-based sizing (API 30) and
          * unit testing.
          */
         fun selectTier(minWidthDp: Int, minHeightDp: Int): WidgetSizeTier {
-            if (minWidthDp in 1 until STANDARD_W_DP.toInt()) {
-                return WidgetSizeTier.COMPACT_1X1
+            val colBucket = when {
+                minWidthDp in 1 until COL2_W_DP.toInt() -> 1
+                minWidthDp >= COL3_W_DP.toInt() -> 3
+                else -> 2
             }
-            val isTall = minHeightDp >= MEDIUM_H_DP.toInt()
-            val isWide = minWidthDp >= WIDE_W_DP.toInt()
-            return when {
-                isTall && isWide -> WidgetSizeTier.LARGE_3X2
-                isTall -> WidgetSizeTier.MEDIUM_2X2
-                isWide -> WidgetSizeTier.WIDE_3X1
-                else -> WidgetSizeTier.STANDARD_2X1
+            val rowBucket = when {
+                minHeightDp >= ROW4_H_DP.toInt() -> 4
+                minHeightDp >= ROW3_H_DP.toInt() -> 3
+                minHeightDp >= ROW2_H_DP.toInt() -> 2
+                else -> 1
+            }
+            return when (colBucket) {
+                1 -> if (rowBucket >= 2) WidgetSizeTier.TALL_NARROW_1X2 else WidgetSizeTier.COMPACT_1X1
+                2 -> when {
+                    rowBucket >= 3 -> WidgetSizeTier.MEDIUM_TALL_2X3
+                    rowBucket == 2 -> WidgetSizeTier.MEDIUM_2X2
+                    else -> WidgetSizeTier.STANDARD_2X1
+                }
+                else -> when {
+                    rowBucket >= 4 -> WidgetSizeTier.FULL_3X4
+                    rowBucket == 3 -> WidgetSizeTier.XLARGE_3X3
+                    rowBucket == 2 -> WidgetSizeTier.LARGE_3X2
+                    else -> WidgetSizeTier.WIDE_3X1
+                }
             }
         }
 
@@ -94,19 +117,20 @@ data class WidgetSnapshot(
         ): WidgetSnapshot {
             val isIn = WorkTimeCalculator.currentState(punches) == PunchState.IN
             val segments = WorkTimeCalculator.segmentsFrom(punches, nowMillis)
+            val yearMonth = YearMonth.from(today)
             val todaySummary = WorkTimeCalculator.summaryForDay(segments, today, zone, DAILY_GOAL_MILLIS)
             val monthSummary = WorkTimeCalculator.summaryForMonth(
                 segments = segments,
-                yearMonth = YearMonth.from(today),
+                yearMonth = yearMonth,
                 zone = zone,
                 dayChecks = dayChecks,
                 scheduleOverrides = scheduleOverrides
             )
             val todayScheduled = WorkSchedule.effectiveScheduleFor(today, scheduleOverrides)
             val isTodayRemote = !isIn && todaySummary.totalMillis == 0L && dayChecks[today] == DayCheckType.REMOTE
+
             val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
             val weekDays = ArrayList<WidgetWeekDay>(7)
-
             var offset = 0L
             while (offset < 7L) {
                 val date = monday.plusDays(offset)
@@ -114,6 +138,29 @@ data class WidgetSnapshot(
                 weekDays.add(WidgetWeekDay(date = date, status = record.visualStatus, isToday = date == today))
                 offset++
             }
+
+            val daysInMonth = yearMonth.lengthOfMonth()
+            val monthLeadingBlanks = yearMonth.atDay(1).dayOfWeek.value - 1
+            val monthWeekRows = ((monthLeadingBlanks + daysInMonth + 6) / 7).coerceIn(4, 6)
+            val monthDays = ArrayList<WidgetWeekDay>(daysInMonth)
+            val completedOfficeDates = HashSet<LocalDate>()
+            var day = 1
+            while (day <= daysInMonth) {
+                val date = yearMonth.atDay(day)
+                val record = DayCheckResolver.resolveDay(date, segments, dayChecks, scheduleOverrides, zone)
+                if (record.countsAsOfficeDay) {
+                    completedOfficeDates.add(date)
+                }
+                monthDays.add(WidgetWeekDay(date = date, status = record.visualStatus, isToday = date == today))
+                day++
+            }
+
+            val nextOffice = WorkSchedule.nextScheduledOfficeDay(
+                fromDate = today,
+                yearMonth = yearMonth,
+                overrides = scheduleOverrides,
+                completedOfficeDays = completedOfficeDates
+            )
 
             return WidgetSnapshot(
                 isIn = isIn,
@@ -123,7 +170,11 @@ data class WidgetSnapshot(
                 todayScheduled = todayScheduled,
                 isTodayRemoteChecked = isTodayRemote,
                 weekIndexInMonth = WorkSchedule.weekIndexInMonth(today),
-                currentWeek = weekDays
+                nextOfficeDay = nextOffice,
+                currentWeek = weekDays,
+                monthLeadingBlanks = monthLeadingBlanks,
+                monthWeekRows = monthWeekRows,
+                monthDays = monthDays
             )
         }
     }
